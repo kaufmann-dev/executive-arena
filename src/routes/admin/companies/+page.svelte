@@ -51,9 +51,9 @@
 	<div class="heading-actions">
 		<span class="record-count">{data.total.toLocaleString()} records</span>
 
-		<a class="primary-button" href={resolve('admin/companies/new')}
-			><Building2 size={16} />Add company</a
-		>
+		<a class="primary-button" href={resolve('admin/companies/new')}>
+			<Building2 size={16} />Add company
+		</a>
 	</div>
 </section>
 
@@ -73,13 +73,17 @@
 		<a
 			class={{ active: data.view === 'list' }}
 			aria-current={data.view === 'list' ? 'page' : undefined}
-			href={companiesHref({ view: 'list', page: 1 })}>List</a
+			href={companiesHref({ view: 'list', page: 1 })}
 		>
+			List
+		</a>
 		<a
 			class={{ active: data.view === 'portraits' }}
 			aria-current={data.view === 'portraits' ? 'page' : undefined}
-			href={companiesHref({ view: 'portraits', page: 1 })}>Portrait review</a
+			href={companiesHref({ view: 'portraits', page: 1 })}
 		>
+			Portrait review
+		</a>
 	</nav>
 
 	<form class="search-form" method="GET">
@@ -128,9 +132,9 @@
 								<td class="ticker" data-label="Ticker">{company.ticker}</td>
 								<td data-label="Company">
 									<strong>{company.name}</strong>
-									{#if company.exclusionReason}<small
-											>{companyExclusionReasonLabel(company.exclusionReason)}</small
-										>{/if}
+									{#if company.exclusionReason}<small>
+											{companyExclusionReasonLabel(company.exclusionReason)}
+										</small>{/if}
 								</td>
 								<td data-label="Status">
 									<span class={`pill ${company.readinessStatus}`}>
@@ -267,14 +271,14 @@
 					<input type="hidden" name="status" value={data.status} />
 				{/if}
 				{#if data.page > 1}
-					<button class="secondary-button" type="submit" name="page" value={data.page - 1}
-						><ChevronLeft size={16} /> Previous</button
-					>
+					<button class="secondary-button" type="submit" name="page" value={data.page - 1}>
+						<ChevronLeft size={16} /> Previous
+					</button>
 				{/if}
 				{#if data.page < data.pageCount}
-					<button class="secondary-button" type="submit" name="page" value={data.page + 1}
-						>Next <ChevronRight size={16} /></button
-					>
+					<button class="secondary-button" type="submit" name="page" value={data.page + 1}>
+						Next <ChevronRight size={16} />
+					</button>
 				{/if}
 			</form>
 		</footer>

@@ -44,12 +44,13 @@
 		</div>
 		<div>
 			<p>Profile readiness</p>
-			<strong>{data.summary.ready.toLocaleString()} of {data.summary.total.toLocaleString()}</strong
-			>
-			<small
-				>{(data.summary.notReady + data.summary.missingImage).toLocaleString()} profiles still block the
-				launch gate</small
-			>
+			<strong>
+				{data.summary.ready.toLocaleString()} of {data.summary.total.toLocaleString()}
+			</strong>
+			<small>
+				{(data.summary.notReady + data.summary.missingImage).toLocaleString()} profiles still block the
+				launch gate
+			</small>
 		</div>
 	</div>
 	<dl class="metrics">
@@ -106,9 +107,9 @@
 			<a href={resolve('/admin/companies/[id]', { id: company.id })}>
 				<span class="ticker">{company.ticker}</span>
 				<strong>{company.name}</strong>
-				<span class={`pill ${company.readinessStatus}`}
-					>{formatReadinessLabel(company.readinessStatus)}</span
-				>
+				<span class={`pill ${company.readinessStatus}`}>
+					{formatReadinessLabel(company.readinessStatus)}
+				</span>
 			</a>
 		{/each}
 	</div>

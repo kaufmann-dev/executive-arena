@@ -191,16 +191,22 @@
 	<div class="mode-switch" aria-label="Backfill queue mode">
 		<a
 			class={{ active: data.mode === 'missing' }}
-			href={resolve('admin/portrait-backfill?mode=missing')}>No images</a
+			href={resolve('admin/portrait-backfill?mode=missing')}
 		>
+			No images
+		</a>
 		<a
 			class={{ active: data.mode === 'incomplete' }}
-			href={resolve('admin/portrait-backfill?mode=incomplete')}>Fewer than 3</a
+			href={resolve('admin/portrait-backfill?mode=incomplete')}
 		>
+			Fewer than 3
+		</a>
 		<a
 			class={{ active: data.mode === 'skipped' }}
-			href={resolve('admin/portrait-backfill?mode=skipped')}>Skipped</a
+			href={resolve('admin/portrait-backfill?mode=skipped')}
 		>
+			Skipped
+		</a>
 	</div>
 </section>
 
@@ -231,9 +237,9 @@
 			No included company after this position has an active executive matching the selected mode.
 		</p>
 
-		<a class="secondary-button" href={resolve(`admin/portrait-backfill?mode=${data.mode}`)}
-			>Start a new run</a
-		>
+		<a class="secondary-button" href={resolve(`admin/portrait-backfill?mode=${data.mode}`)}>
+			Start a new run
+		</a>
 	</section>
 {:else}
 	{@const target = data.target}
@@ -251,8 +257,9 @@
 		<a
 			class="secondary-button"
 			href={resolve('/admin/companies/[id]', { id: data.target.card.companyId })}
-			>Manage company <ExternalLink size={15} /></a
 		>
+			Manage company <ExternalLink size={15} />
+		</a>
 	</section>
 
 	<form
@@ -390,9 +397,9 @@
 					<input type="hidden" name="mode" value={data.mode} />
 					<input type="hidden" name="companyId" value={data.target.card.companyId} />
 					<input type="hidden" name="beforeCursor" value={data.cursor ?? ''} />
-					<button class="secondary-button" type="submit"
-						><RotateCcw size={16} /> Return to queue</button
-					>
+					<button class="secondary-button" type="submit">
+						<RotateCcw size={16} /> Return to queue
+					</button>
 				</form>
 			{/if}
 			{#if data.canExclude}
@@ -415,9 +422,9 @@
 
 					<input type="hidden" name="beforeCursor" value={data.cursor ?? ''} />
 
-					<button class="exclude-button" type="submit"
-						><ShieldAlert size={16} />Exclude & show next</button
-					>
+					<button class="exclude-button" type="submit">
+						<ShieldAlert size={16} />Exclude & show next
+					</button>
 				</form>
 			{/if}
 			<form method="POST" action={queueAction('skip')}>

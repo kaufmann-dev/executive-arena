@@ -11,9 +11,9 @@
 <div class="back-row">
 	<a href={resolve('leaderboard')}><ArrowLeft size={15} />Back to leaderboard</a>
 
-	<a class="secondary-button" href={resolve('/admin/companies/[id]', { id: data.card.companyId })}
-		><Pencil size={15} />Edit profile</a
-	>
+	<a class="secondary-button" href={resolve('/admin/companies/[id]', { id: data.card.companyId })}>
+		<Pencil size={15} />Edit profile
+	</a>
 </div>
 
 <section class="hero panel">

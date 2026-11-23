@@ -318,8 +318,9 @@
 											class="text-button danger-text"
 											type="submit"
 											aria-label={`Delete portrait ${index + 1} of ${leader.name}`}
-											><Trash2 size={13} /> Delete</button
 										>
+											<Trash2 size={13} /> Delete
+										</button>
 									</form>
 								</figcaption>
 							</figure>
@@ -374,11 +375,11 @@
 							</label>
 							{#if leader.portraits.length > 0}
 								<label>
-									<span
-										>{leader.portraits.length >= 3
+									<span>
+										{leader.portraits.length >= 3
 											? 'Portrait to replace'
-											: 'Replace existing portrait (optional)'}</span
-									>
+											: 'Replace existing portrait (optional)'}
+									</span>
 									<select name="portraitId">
 										{#if leader.portraits.length < 3}
 											<option value="">Add as a new portrait</option>
@@ -452,9 +453,9 @@
 				bind:value={draft.leadershipAsOf}
 				aria-invalid={Boolean(fieldError('leadershipAsOf'))}
 			/>
-			{#if fieldError('leadershipAsOf')}<small class="field-error"
-					>{fieldError('leadershipAsOf')}</small
-				>{/if}
+			{#if fieldError('leadershipAsOf')}<small class="field-error">
+					{fieldError('leadershipAsOf')}
+				</small>{/if}
 		</label>
 
 		<div class="leader-editor-list">
@@ -479,16 +480,16 @@
 						<label>
 							<span>Name</span>
 							<input name={`${prefix}.name`} required maxlength="200" bind:value={leader.name} />
-							{#if fieldError(`${prefix}.name`)}<small class="field-error"
-									>{fieldError(`${prefix}.name`)}</small
-								>{/if}
+							{#if fieldError(`${prefix}.name`)}<small class="field-error">
+									{fieldError(`${prefix}.name`)}
+								</small>{/if}
 						</label>
 						<label>
 							<span>Title</span>
 							<input name={`${prefix}.title`} required maxlength="200" bind:value={leader.title} />
-							{#if fieldError(`${prefix}.title`)}<small class="field-error"
-									>{fieldError(`${prefix}.title`)}</small
-								>{/if}
+							{#if fieldError(`${prefix}.title`)}<small class="field-error">
+									{fieldError(`${prefix}.title`)}
+								</small>{/if}
 						</label>
 						<label>
 							<span>Leadership role</span>
@@ -499,9 +500,9 @@
 								<option value="executive_chair">Executive chair</option>
 								<option value="managing_director">Managing director</option>
 							</select>
-							{#if fieldError(`${prefix}.roleKind`)}<small class="field-error"
-									>{fieldError(`${prefix}.roleKind`)}</small
-								>{/if}
+							{#if fieldError(`${prefix}.roleKind`)}<small class="field-error">
+									{fieldError(`${prefix}.roleKind`)}
+								</small>{/if}
 						</label>
 						<label class="checkbox-label">
 							<input name={`${prefix}.isInterim`} type="checkbox" bind:checked={leader.isInterim} />
@@ -513,12 +514,12 @@
 						<span>Executive summary</span>
 						<textarea name={`${prefix}.summary`} rows="5" required bind:value={leader.summary}
 						></textarea>
-						<small class="input-note"
-							>{leader.summary.trim() ? leader.summary.trim().split(/\s+/).length : 0} of 50–100 words</small
-						>
-						{#if fieldError(`${prefix}.summary`)}<small class="field-error"
-								>{fieldError(`${prefix}.summary`)}</small
-							>{/if}
+						<small class="input-note">
+							{leader.summary.trim() ? leader.summary.trim().split(/\s+/).length : 0} of 50–100 words
+						</small>
+						{#if fieldError(`${prefix}.summary`)}<small class="field-error">
+								{fieldError(`${prefix}.summary`)}
+							</small>{/if}
 					</label>
 
 					<section class="repeat-section">
@@ -531,8 +532,9 @@
 								class="text-button"
 								type="button"
 								onclick={() => leader.sources.push(emptySource())}
-								><CirclePlus size={15} /> Add citation</button
 							>
+								<CirclePlus size={15} /> Add citation
+							</button>
 						</div>
 						{#each leader.sources as source, sourceIndex (source)}
 							<div class="repeat-item">
@@ -547,8 +549,9 @@
 										type="button"
 										aria-label="Remove profile source"
 										onclick={() => leader.sources.splice(sourceIndex, 1)}
-										><Trash2 size={15} /> Remove citation</button
 									>
+										<Trash2 size={15} /> Remove citation
+									</button>
 								{/if}
 							</div>
 						{/each}
@@ -564,42 +567,47 @@
 								class="text-button"
 								type="button"
 								onclick={() => leader.facts.push(emptyFact())}
-								><CirclePlus size={15} /> Add fact</button
 							>
+								<CirclePlus size={15} /> Add fact
+							</button>
 						</div>
 						{#each leader.facts as fact, factIndex (fact)}
 							<div class="fact-editor">
 								<div class="field-grid">
-									<label
-										><span>Category</span><select
+									<label>
+										<span>Category</span><select
 											name={`${prefix}.facts.${factIndex}.category`}
 											bind:value={fact.category}
-											><option value="birthplace">Birthplace</option><option value="upbringing"
-												>Upbringing</option
-											><option value="origin">Origin</option><option value="education"
-												>Education</option
-											><option value="career">Career</option><option value="achievement"
-												>Achievement</option
-											><option value="personal">Personal</option><option value="other_notable"
-												>Other notable</option
-											></select
-										></label
-									>
-									<label
-										><span>Fact</span><input
+										>
+											<option value="birthplace">Birthplace</option><option value="upbringing">
+												Upbringing
+											</option><option value="origin">Origin</option><option value="education">
+												Education
+											</option><option value="career">Career</option><option value="achievement">
+												Achievement
+											</option><option value="personal">Personal</option><option
+												value="other_notable"
+											>
+												Other notable
+											</option>
+										</select>
+									</label>
+									<label>
+										<span>Fact</span><input
 											name={`${prefix}.facts.${factIndex}.value`}
 											required
 											maxlength="600"
 											bind:value={fact.value}
-										/></label
-									>
+										/>
+									</label>
 								</div>
 								<button
 									class="text-button danger-text"
 									type="button"
 									onclick={() => leader.facts.splice(factIndex, 1)}
-									><Trash2 size={15} /> Remove fact</button
 								>
+									<Trash2 size={15} /> Remove fact
+								</button>
 							</div>
 						{/each}
 					</section>
@@ -607,12 +615,12 @@
 			{/each}
 		</div>
 
-		<button class="secondary-button add-leader" type="button" onclick={addLeader}
-			><CirclePlus size={16} /> Add executive</button
-		>
-		<button class="primary-button" type="submit"
-			><Save size={16} /> Validate and publish leadership</button
-		>
+		<button class="secondary-button add-leader" type="button" onclick={addLeader}>
+			<CirclePlus size={16} /> Add executive
+		</button>
+		<button class="primary-button" type="submit">
+			<Save size={16} /> Validate and publish leadership
+		</button>
 	</form>
 </section>
 
@@ -720,31 +728,27 @@
 	<fieldset class="source-fields">
 		<legend>{label}</legend>
 		<div class="source-grid">
-			<label
-				><span>URL</span><input
-					name={`${prefix}.url`}
-					type="url"
-					required
-					bind:value={source.url}
-				/></label
-			>
-			<label
-				><span>Title</span><input
+			<label>
+				<span>URL</span><input name={`${prefix}.url`} type="url" required bind:value={source.url} />
+			</label>
+			<label>
+				<span>Title</span><input
 					name={`${prefix}.title`}
 					maxlength="300"
 					bind:value={source.title}
-				/></label
-			>
-			<label
-				><span>Publisher</span><input
+				/>
+			</label>
+			<label>
+				<span>Publisher</span><input
 					name={`${prefix}.publisher`}
 					maxlength="200"
 					bind:value={source.publisher}
-				/></label
-			>
+				/>
+			</label>
 		</div>
-		{#if fieldError(`${prefix}.url`)}<small class="field-error">{fieldError(`${prefix}.url`)}</small
-			>{/if}
+		{#if fieldError(`${prefix}.url`)}<small class="field-error">
+				{fieldError(`${prefix}.url`)}
+			</small>{/if}
 	</fieldset>
 {/snippet}
 

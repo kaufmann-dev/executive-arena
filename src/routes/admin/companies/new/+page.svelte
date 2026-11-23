@@ -129,9 +129,9 @@
 	<footer>
 		<a class="secondary-button" href={resolve('admin/companies')}>Cancel</a>
 
-		<button class="primary-button" type="submit"
-			><Building2 size={16} />Validate and add company</button
-		>
+		<button class="primary-button" type="submit">
+			<Building2 size={16} />Validate and add company
+		</button>
 	</footer>
 </form>
 

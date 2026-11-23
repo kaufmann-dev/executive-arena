@@ -80,29 +80,26 @@
 				<thead>
 					<tr>
 						<th aria-sort={ariaSort('rank')}>
-							<a href={sortHref('rank')}
-								>Rank {@render SortIcon(data.query.sort === 'rank', data.query.direction)}</a
-							>
+							<a href={sortHref('rank')}>
+								Rank {@render SortIcon(data.query.sort === 'rank', data.query.direction)}
+							</a>
 						</th>
 						<th aria-sort={ariaSort('company')}>
-							<a href={sortHref('company')}
-								>Company {@render SortIcon(data.query.sort === 'company', data.query.direction)}</a
-							>
+							<a href={sortHref('company')}>
+								Company {@render SortIcon(data.query.sort === 'company', data.query.direction)}
+							</a>
 						</th>
 						<th>Leadership</th>
 						<th class="numeric" aria-sort={ariaSort('score')}>
-							<a href={sortHref('score')}
-								>Score {@render SortIcon(data.query.sort === 'score', data.query.direction)}</a
-							>
+							<a href={sortHref('score')}>
+								Score {@render SortIcon(data.query.sort === 'score', data.query.direction)}
+							</a>
 						</th>
 						<th class="numeric record-column">W–L</th>
 						<th class="numeric" aria-sort={ariaSort('comparisons')}>
-							<a href={sortHref('comparisons')}
-								>Compared {@render SortIcon(
-									data.query.sort === 'comparisons',
-									data.query.direction
-								)}</a
-							>
+							<a href={sortHref('comparisons')}>
+								Compared {@render SortIcon(data.query.sort === 'comparisons', data.query.direction)}
+							</a>
 						</th>
 					</tr>
 				</thead>
@@ -119,8 +116,9 @@
 								</a>
 							</td>
 							<td>{row.leaderNames.join(' · ')}</td>
-							<td class="numeric score">{row.comparisonCount === 0 ? '—' : row.score.toFixed(1)}</td
-							>
+							<td class="numeric score">
+								{row.comparisonCount === 0 ? '—' : row.score.toFixed(1)}
+							</td>
 							<td class="numeric record-column">{row.wins}–{row.losses}</td>
 							<td class="numeric">{row.comparisonCount}</td>
 						</tr>
@@ -135,14 +133,14 @@
 			</p>
 			<div>
 				{#if data.query.page > 1}
-					<a class="secondary-button" href={pageHref(data.query.page - 1)}
-						><ChevronLeft size={16} /> Previous</a
-					>
+					<a class="secondary-button" href={pageHref(data.query.page - 1)}>
+						<ChevronLeft size={16} /> Previous
+					</a>
 				{/if}
 				{#if data.query.page < data.pageCount}
-					<a class="secondary-button" href={pageHref(data.query.page + 1)}
-						>Next <ChevronRight size={16} /></a
-					>
+					<a class="secondary-button" href={pageHref(data.query.page + 1)}>
+						Next <ChevronRight size={16} />
+					</a>
 				{/if}
 			</div>
 		</footer>
