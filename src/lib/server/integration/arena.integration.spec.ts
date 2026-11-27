@@ -16,11 +16,11 @@ integration('database-backed arena lifecycle', () => {
 	beforeAll(async () => {
 		await cleanup.unsafe(`
 			truncate table
-				app_session,
 				massive_ticker_checkpoint,
 				massive_universe_sync,
 				reviewed_issuer_alias,
-				mcp_api_key,
+				oauth_client,
+				"user",
 				cohort_state,
 				comparison,
 				leadership_member,
@@ -35,8 +35,7 @@ integration('database-backed arena lifecycle', () => {
 				security_listing,
 				company,
 				source,
-				research_snapshot,
-				oidc_transaction
+				research_snapshot
 			restart identity cascade
 		`);
 		portraitBytes = await sharp({

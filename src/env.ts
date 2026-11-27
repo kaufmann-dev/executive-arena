@@ -13,5 +13,9 @@ export const variables = defineEnvVars({
 	},
 	OIDC_ISSUER: { description: 'OIDC issuer URL', schema: optional },
 	OIDC_CLIENT_ID: { description: 'OIDC client ID', schema: optional },
-	OIDC_CLIENT_SECRET: { description: 'OIDC client secret', schema: optional }
+	OIDC_CLIENT_SECRET: { description: 'OIDC client secret', schema: optional },
+	BETTER_AUTH_SECRET: {
+		description: 'At least 32 random characters signing sessions and OAuth state',
+		schema: optional
+	}
 });

@@ -20,7 +20,8 @@ integration('database-backed MCP research lifecycle', () => {
 				massive_universe_sync,
 				reviewed_issuer_alias,
 				executive_research_claim,
-				mcp_api_key,
+				oauth_client,
+				"user",
 				cohort_state,
 				comparison,
 				leadership_member,
@@ -65,9 +66,7 @@ integration('database-backed MCP research lifecycle', () => {
 		await cleanup.end();
 	});
 
-	it('supports independent keys, publishing, attribution, readiness, and deletion', async () => {
-		const { authenticateMcpApiKey, createMcpApiKey, deleteMcpApiKey } =
-			await import('../mcp/api-keys');
+	it('supports independent clients, publishing, attribution, readiness, and deletion', async () => {
 		const { syncMassiveUniverse } = await import('../mcp/massive-sync-service');
 		const {
 			claimCompanies,
@@ -80,12 +79,20 @@ integration('database-backed MCP research lifecycle', () => {
 		} = await import('../mcp/research-service');
 		const { excludeCompanies, importCompanyProfile } = await import('../arena/admin-service');
 		const { createCompanyClaimToken, hashCompanyClaimToken } = await import('../research-claims');
-		const first = await createMcpApiKey('First Codex', NOW);
-		const second = await createMcpApiKey('Second Codex', NOW);
-		const firstAuth = await authenticateMcpApiKey(`Bearer ${first.token}`, NOW);
-		const secondAuth = await authenticateMcpApiKey(`Bearer ${second.token}`, NOW);
-		expect(firstAuth?.id).toBe(first.id);
-		expect(secondAuth?.id).toBe(second.id);
+		await cleanup`
+			insert into "user" (id, name, email, created_at, updated_at)
+			values ('researcher', 'Researcher', 'researcher@example.com', ${NOW}, ${NOW})
+		`;
+		await cleanup`
+			insert into oauth_client (id, client_id, name, redirect_uris, created_at, updated_at)
+			values
+				('first-row', 'first-client', 'First Codex', ${['http://127.0.0.1:1/cb']}, ${NOW}, ${NOW}),
+				('second-row', 'second-client', 'Second Codex', ${['http://127.0.0.1:2/cb']}, ${NOW}, ${NOW})
+		`;
+		const first = { userId: 'researcher', clientId: 'first-client' };
+		const second = { userId: 'researcher', clientId: 'second-client' };
+		const firstAuth = first;
+		const secondAuth = second;
 		const issuerRecord = issuer();
 		const firstSync = await syncMassiveUniverse(
 			firstAuth!,
@@ -124,12 +131,12 @@ integration('database-backed MCP research lifecycle', () => {
 			listingCount: 1
 		});
 
-		const storedKeys = await cleanup<Array<{ tokenHash: string }>>`
-			select token_hash as "tokenHash" from mcp_api_key order by created_at
+		const [sync] = await cleanup<Array<{ requestedByClientId: string | null }>>`
+			select requested_by_client_id as "requestedByClientId"
+			from massive_universe_sync
+			where status = 'completed'
 		`;
-		expect(storedKeys).toHaveLength(2);
-		expect(storedKeys.some((row) => row.tokenHash === first.token)).toBe(false);
-		expect(storedKeys.some((row) => row.tokenHash === second.token)).toBe(false);
+		expect(sync?.requestedByClientId).toBe(first.clientId);
 		await expect(getCohortStatus(NOW)).resolves.toMatchObject({
 			included: 1,
 			notReady: 1,
@@ -321,13 +328,13 @@ integration('database-backed MCP research lifecycle', () => {
 			insert into executive_research_claim (
 				company_id,
 				token_hash,
-				claimed_by_api_key_id,
+				claimed_by_client_id,
 				claimed_at,
 				expires_at
 			) values (
 				${storedCompany!.id},
 				${hashCompanyClaimToken(adminClaimToken)},
-				${second.id},
+				${second.clientId},
 				${expiredAt},
 				${new Date('2026-07-26T13:36:00.000Z')}
 			)
@@ -342,17 +349,17 @@ integration('database-backed MCP research lifecycle', () => {
 		`;
 		expect(claimCountAfterAdminPublish?.count).toBe(0);
 
-		const [snapshot] = await cleanup<Array<{ submittedByApiKeyId: string; payloadHash: string }>>`
+		const [snapshot] = await cleanup<Array<{ submittedByClientId: string; payloadHash: string }>>`
 			select
-				submitted_by_api_key_id as "submittedByApiKeyId",
+				submitted_by_client_id as "submittedByClientId",
 				payload_hash as "payloadHash"
 			from research_snapshot
 			where source = ${`executive_profile:${issuerRecord.issuerKey}`}
-				and submitted_by_api_key_id is not null
+				and submitted_by_client_id is not null
 			limit 1
 		`;
 		expect(snapshot).toMatchObject({
-			submittedByApiKeyId: first.id,
+			submittedByClientId: first.clientId,
 			payloadHash: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/)
 		});
 		await expect(getCompanyProfile(storedCompany!.id)).resolves.toMatchObject({
@@ -606,21 +613,13 @@ integration('database-backed MCP research lifecycle', () => {
 			ready: 1
 		});
 
-		await deleteMcpApiKey(first.id);
-		await expect(authenticateMcpApiKey(`Bearer ${first.token}`, NOW)).resolves.toBeNull();
-		await expect(authenticateMcpApiKey(`Bearer ${second.token}`, NOW)).resolves.toMatchObject({
-			id: second.id
-		});
-		const [deletedKeyCount] = await cleanup<Array<{ count: number }>>`
-			select count(*)::int as count from mcp_api_key where id = ${first.id}
-		`;
-		expect(deletedKeyCount?.count).toBe(0);
-		const [preservedSnapshot] = await cleanup<Array<{ submittedByApiKeyId: string | null }>>`
-			select submitted_by_api_key_id as "submittedByApiKeyId"
+		await cleanup`delete from oauth_client where client_id = ${first.clientId}`;
+		const [preservedSnapshot] = await cleanup<Array<{ submittedByClientId: string | null }>>`
+			select submitted_by_client_id as "submittedByClientId"
 			from research_snapshot
 			where source = ${`executive_profile:${issuerRecord.issuerKey}`}
 		`;
-		expect(preservedSnapshot?.submittedByApiKeyId).toBeNull();
+		expect(preservedSnapshot?.submittedByClientId).toBeNull();
 	});
 });
 

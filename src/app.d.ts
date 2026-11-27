@@ -1,10 +1,13 @@
-import type { AuthenticatedSession } from '#lib/server/auth/session.js';
+import type { auth } from '#lib/server/auth/auth.js';
+
+type AuthSession = NonNullable<Awaited<ReturnType<typeof auth.api.getSession>>>;
 
 declare global {
 	namespace App {
 		// interface Error {}
 		interface Locals {
-			session: AuthenticatedSession | null;
+			user: AuthSession['user'] | null;
+			session: AuthSession['session'] | null;
 		}
 		// interface PageData {}
 		// interface PageState {}

@@ -1,16 +1,27 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { requireMcpAuth } from '@better-auth/mcp';
 import type { RequestHandler } from './$types';
+import { MCP_SCOPES } from '#lib/mcp-scopes.js';
+import { auth } from '#lib/server/auth/auth.js';
 import { getAuthSettings } from '#lib/server/auth/settings.js';
-import { authenticateMcpApiKey } from '#lib/server/mcp/api-keys.js';
+import { requiredToolScopes } from '#lib/server/mcp/scopes.js';
 import { createExecutiveArenaMcpServer } from '#lib/server/mcp/server.js';
 
 export const _MAX_MCP_REQUEST_BYTES = 2_000_000;
 
+/** Scopes advertised in challenges, so clients request tool access and a refresh token at once. */
+const CHALLENGE_SCOPES = [...Object.keys(MCP_SCOPES), 'offline_access'];
+
+type AccessTokenClaims = Parameters<Parameters<typeof requireMcpAuth>[1]>[1];
+
+/**
+ * Tokens are verified (signature, issuer, `/mcp` audience, expiry) before any tool runs. Missing or
+ * invalid tokens get a 401 pointing at the protected resource metadata; tokens lacking a called
+ * tool's scope get a 403 `insufficient_scope` challenge so the client can step up.
+ */
 export const POST: RequestHandler = async ({ request }) => {
 	const rejected = validateRequestOrigin(request);
 	if (rejected) return rejected;
-	const apiKey = await authenticateMcpApiKey(request.headers.get('authorization'));
-	if (!apiKey) return unauthorized();
 
 	let parsedBody: unknown;
 	try {
@@ -22,11 +33,28 @@ export const POST: RequestHandler = async ({ request }) => {
 		return jsonRpcError(400, -32_700, 'MCP request body must be valid JSON');
 	}
 
+	return requireMcpAuth(auth, (verified, claims) => serve(verified, claims, parsedBody), {
+		resource: getAuthSettings().mcpResource,
+		requiredScopes: requiredToolScopes(parsedBody),
+		challengeScopes: CHALLENGE_SCOPES
+	})(request);
+};
+
+async function serve(
+	request: Request,
+	claims: AccessTokenClaims,
+	parsedBody: unknown
+): Promise<Response> {
+	const scopes = new Set(typeof claims.scope === 'string' ? claims.scope.split(' ') : []);
+	const clientId = typeof claims.azp === 'string' ? claims.azp : String(claims.client_id ?? '');
+	const userId = typeof claims.sub === 'string' ? claims.sub : '';
+	if (!clientId || !userId) return jsonRpcError(401, -32_001, 'Unauthorized');
+
 	const transport = new WebStandardStreamableHTTPServerTransport({
 		sessionIdGenerator: undefined,
 		enableJsonResponse: false
 	});
-	const server = createExecutiveArenaMcpServer(apiKey);
+	const server = createExecutiveArenaMcpServer({ userId, clientId }, scopes);
 	await server.connect(transport);
 	try {
 		const response = await transport.handleRequest(request, { parsedBody });
@@ -39,18 +67,13 @@ export const POST: RequestHandler = async ({ request }) => {
 		await server.close();
 		throw cause;
 	}
-};
-
-export const GET: RequestHandler = authenticatedMethodNotAllowed;
-export const DELETE: RequestHandler = authenticatedMethodNotAllowed;
-
-async function authenticatedMethodNotAllowed({ request }: Parameters<RequestHandler>[0]) {
-	const rejected = validateRequestOrigin(request);
-	if (rejected) return rejected;
-	const apiKey = await authenticateMcpApiKey(request.headers.get('authorization'));
-	if (!apiKey) return unauthorized();
-	return jsonRpcError(405, -32_000, 'Method not allowed', { allow: 'POST' });
 }
+
+/** The endpoint is stateless and POST-only; there is no server-to-client stream or session. */
+const methodNotAllowed: RequestHandler = () =>
+	new Response(null, { status: 405, headers: { allow: 'POST', 'cache-control': 'no-store' } });
+export const GET = methodNotAllowed;
+export const DELETE = methodNotAllowed;
 
 export async function _readLimitedJsonBody(request: Request, limit: number): Promise<unknown> {
 	const declaredLength = request.headers.get('content-length');
@@ -96,12 +119,6 @@ function validateRequestOrigin(request: Request): Response | null {
 	const origin = request.headers.get('origin');
 	if (origin && origin !== expected.origin) return jsonRpcError(403, -32_003, 'Forbidden origin');
 	return null;
-}
-
-function unauthorized(): Response {
-	return jsonRpcError(401, -32_001, 'Unauthorized', {
-		'www-authenticate': 'Bearer realm="executive-arena-mcp"'
-	});
 }
 
 function jsonRpcError(

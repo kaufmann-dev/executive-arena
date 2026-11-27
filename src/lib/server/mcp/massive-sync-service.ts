@@ -18,7 +18,7 @@ import {
 	reviewedIssuerAlias
 } from '#lib/server/db/schema.js';
 import { createDatabaseResearchImportService } from '#lib/server/research-import/index.js';
-import type { AuthenticatedMcpApiKey } from './api-keys';
+import type { McpActor } from './scopes';
 import { McpResearchError } from './research-service';
 
 const SYNC_LEASE_MS = 2 * 60 * 1_000;
@@ -71,7 +71,7 @@ export type SyncMassiveUniverseResult =
 	  };
 
 export async function syncMassiveUniverse(
-	actor: AuthenticatedMcpApiKey,
+	actor: McpActor,
 	input: SyncMassiveUniverseInput,
 	options: SyncMassiveUniverseOptions = {}
 ): Promise<SyncMassiveUniverseResult> {
@@ -90,7 +90,7 @@ export async function syncMassiveUniverse(
 	await rejectAliasConflicts(inputAliases);
 	await pruneOldSyncs(startedAt);
 
-	const sync = await acquireSync(actor.id, asOf, startedAt);
+	const sync = await acquireSync(actor.clientId, asOf, startedAt);
 	const requestIds = new Set<string>();
 	try {
 		await options.onProgress?.({
@@ -125,7 +125,7 @@ export async function syncMassiveUniverse(
 			}
 		});
 
-		await persistReviewedAliases(actor.id, inputAliases, records, now());
+		await persistReviewedAliases(actor.clientId, inputAliases, records, now());
 		const storedAliases = await loadReviewedAliases();
 		const unresolved = unresolvedListings(records, storedAliases);
 		if (unresolved.length > 0) {
@@ -171,7 +171,10 @@ export async function syncMassiveUniverse(
 			latest?.asOf.toISOString().slice(0, 10) === asOf &&
 			latest.payloadHash === snapshot.payloadSha256
 				? ('unchanged' as const)
-				: await createDatabaseResearchImportService(db, { now, submittedByApiKeyId: actor.id })
+				: await createDatabaseResearchImportService(db, {
+						now,
+						submittedByClientId: actor.clientId
+					})
 						.importUniverse(snapshot)
 						.then(() => 'imported' as const);
 
@@ -247,7 +250,7 @@ async function persistReviewedAliases(
 			entries.map(([ticker, issuerKey]) => ({
 				ticker,
 				issuerKey,
-				reviewedByApiKeyId: actorId,
+				reviewedByClientId: actorId,
 				createdAt: now,
 				updatedAt: now
 			}))
@@ -348,7 +351,7 @@ async function acquireSync(actorId: string, asOf: string, now: Date) {
 					.update(massiveUniverseSync)
 					.set({
 						status: 'running',
-						requestedByApiKeyId: actorId,
+						requestedByClientId: actorId,
 						leaseExpiresAt,
 						error: null,
 						updatedAt: now
@@ -364,7 +367,7 @@ async function acquireSync(actorId: string, asOf: string, now: Date) {
 				.values({
 					asOf: asOfDate,
 					status: 'running',
-					requestedByApiKeyId: actorId,
+					requestedByClientId: actorId,
 					leaseExpiresAt,
 					createdAt: now,
 					updatedAt: now

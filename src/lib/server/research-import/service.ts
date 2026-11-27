@@ -43,7 +43,7 @@ export function createResearchImportService(
 				importedAt: now(),
 				asOf: new Date(`${snapshot.asOf}T00:00:00.000Z`),
 				snapshot,
-				submittedByApiKeyId: options.submittedByApiKeyId ?? null
+				submittedByClientId: options.submittedByClientId ?? null
 			});
 		},
 
@@ -78,7 +78,7 @@ export function createResearchImportService(
 				importedAt: now(),
 				claimCheckedAt: (options.claimClock ?? now)(),
 				pairingSeed: seed,
-				submittedByApiKeyId: options.submittedByApiKeyId ?? null,
+				submittedByClientId: options.submittedByClientId ?? null,
 				publicationClaims: options.publicationClaims ?? null
 			});
 		},

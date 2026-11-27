@@ -1,65 +1,33 @@
 import { describe, expect, test } from 'vitest';
 import {
-	effectiveExpiresAt,
-	isSessionExpired,
 	isTrustedActivityRequest,
-	newSessionTimes,
 	SESSION_ABSOLUTE_MS,
 	SESSION_IDLE_MS,
+	sessionExpiresAt,
 	USER_ACTIVITY_HEADER,
-	USER_ACTIVITY_HEADER_VALUE,
-	touchedSessionTimes
+	USER_ACTIVITY_HEADER_VALUE
 } from './session-policy';
 
 const START = new Date('2026-07-20T08:00:00.000Z');
 const ORIGIN = 'https://executives.example.com';
 
 describe('application session expiry policy', () => {
-	test('expires after 24 hours without authenticated user activity', () => {
-		const session = newSessionTimes(START);
-
-		expect(isSessionExpired(session, new Date(START.getTime() + SESSION_IDLE_MS - 1))).toBe(false);
-		expect(isSessionExpired(session, new Date(START.getTime() + SESSION_IDLE_MS))).toBe(true);
+	test('starts at the idle deadline after sign-in', () => {
+		expect(sessionExpiresAt(START, START)).toEqual(new Date(START.getTime() + SESSION_IDLE_MS));
 	});
 
-	test('enforces a fixed seven-day absolute lifetime', () => {
-		const session = {
-			...newSessionTimes(START),
-			lastActiveAt: new Date(START.getTime() + SESSION_ABSOLUTE_MS - 1)
-		};
-
-		expect(effectiveExpiresAt(session)).toEqual(new Date(START.getTime() + SESSION_ABSOLUTE_MS));
-		expect(isSessionExpired(session, new Date(START.getTime() + SESSION_ABSOLUTE_MS))).toBe(true);
-	});
-
-	test('slides idle expiry without extending the absolute lifetime', () => {
-		const session = newSessionTimes(START);
+	test('slides the idle deadline with explicit activity', () => {
 		const activeAt = new Date(START.getTime() + SESSION_IDLE_MS - 1);
-		const touched = touchedSessionTimes(session, activeAt);
-
-		expect(touched).not.toBeNull();
-		expect(effectiveExpiresAt(touched!)).toEqual(new Date(activeAt.getTime() + SESSION_IDLE_MS));
-
-		const nearAbsoluteExpiry = {
-			...session,
-			lastActiveAt: new Date(START.getTime() + SESSION_ABSOLUTE_MS - 60_000)
-		};
-		expect(effectiveExpiresAt(nearAbsoluteExpiry)).toEqual(session.expiresAt);
+		expect(sessionExpiresAt(START, activeAt)).toEqual(
+			new Date(activeAt.getTime() + SESSION_IDLE_MS)
+		);
 	});
 
-	test('never revives an idle-expired or absolute-expired session', () => {
-		const session = newSessionTimes(START);
-
-		expect(touchedSessionTimes(session, new Date(START.getTime() + SESSION_IDLE_MS))).toBeNull();
-		expect(
-			touchedSessionTimes(
-				{
-					...session,
-					lastActiveAt: new Date(START.getTime() + SESSION_ABSOLUTE_MS - 1)
-				},
-				new Date(START.getTime() + SESSION_ABSOLUTE_MS)
-			)
-		).toBeNull();
+	test('never extends past the fixed seven-day absolute lifetime', () => {
+		const activeAt = new Date(START.getTime() + SESSION_ABSOLUTE_MS - 60_000);
+		expect(sessionExpiresAt(START, activeAt)).toEqual(
+			new Date(START.getTime() + SESSION_ABSOLUTE_MS)
+		);
 	});
 });
 

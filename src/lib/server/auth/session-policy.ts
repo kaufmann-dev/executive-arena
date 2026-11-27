@@ -4,36 +4,14 @@ export const USER_ACTIVITY_PATH = '/auth/activity';
 export const USER_ACTIVITY_HEADER = 'x-executive-arena-user-activity';
 export const USER_ACTIVITY_HEADER_VALUE = 'true';
 
-export interface SessionTimes {
-	createdAt: Date;
-	lastActiveAt: Date;
-	expiresAt: Date;
-}
-
-export function idleExpiresAt(session: Pick<SessionTimes, 'lastActiveAt'>): Date {
-	return new Date(session.lastActiveAt.getTime() + SESSION_IDLE_MS);
-}
-
-export function effectiveExpiresAt(session: SessionTimes): Date {
-	const idleExpiry = idleExpiresAt(session);
-	return idleExpiry < session.expiresAt ? idleExpiry : session.expiresAt;
-}
-
-export function isSessionExpired(session: SessionTimes, now: Date): boolean {
-	return effectiveExpiresAt(session).getTime() <= now.getTime();
-}
-
-export function newSessionTimes(now: Date): SessionTimes {
-	return {
-		createdAt: now,
-		lastActiveAt: now,
-		expiresAt: new Date(now.getTime() + SESSION_ABSOLUTE_MS)
-	};
-}
-
-export function touchedSessionTimes(session: SessionTimes, now: Date): SessionTimes | null {
-	if (isSessionExpired(session, now)) return null;
-	return { ...session, lastActiveAt: now };
+/**
+ * Better Auth stores one `expiresAt` per session. It starts at the idle deadline and moves only on
+ * explicit user activity, never past the fixed absolute lifetime measured from sign-in.
+ */
+export function sessionExpiresAt(createdAt: Date, activeAt: Date): Date {
+	const idle = activeAt.getTime() + SESSION_IDLE_MS;
+	const absolute = createdAt.getTime() + SESSION_ABSOLUTE_MS;
+	return new Date(Math.min(idle, absolute));
 }
 
 export function isTrustedActivityRequest(

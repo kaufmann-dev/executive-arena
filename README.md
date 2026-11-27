@@ -25,6 +25,7 @@ Runtime variables, all required:
 - `OIDC_ISSUER` — OIDC provider issuer URL.
 - `OIDC_CLIENT_ID` — confidential OIDC client identifier.
 - `OIDC_CLIENT_SECRET` — confidential OIDC client secret.
+- `BETTER_AUTH_SECRET` — at least 32 random characters (for example `openssl rand -base64 32`). It signs session cookies and encrypts the stored OAuth signing keys; changing it signs everyone out and invalidates connected MCP apps.
 - `MASSIVE_API_KEY` — Massive credential used by the MCP universe synchronization tool.
 
 ## Agent Research Pipeline
@@ -45,9 +46,19 @@ Portrait `image_url` values must point directly to downloadable HTTPS image asse
 An included company is ready exactly when it has an active leadership slate and every active leader has a portrait. Manual exclusions use one of three enumerated reasons: blank-check or non-operating shell, incomplete executive profile, or overlapping executive coverage. Overlap exclusions record the related company whose coverage is retained. Manual exclusions preserve leadership research and portraits and can be reversed from the company administration page. Universe-detected blank-check exclusions remain locked until the universe changes, while issuers absent from the latest universe are archived and omitted from active administration and MCP coverage.
 Claims are temporary coordination state, not readiness or completion history. An active claim protects its company from other MCP publishers, while unclaimed companies can still be published directly. Expired claims become available automatically, explicit release makes them available immediately, and successful publication or exclusion removes them. Inspection responses expose only an active claim's expiry; claim tokens, token hashes, and owners remain private.
 
-Manage MCP credentials from **API Keys** in the authenticated application. Each independently named key has full research read/write access, remains active until explicitly deleted, and is shown only once. PostgreSQL stores only a SHA-256 digest; no MCP API key belongs in Coolify or another environment variable.
+### Connecting an MCP client
 
-Configure an MCP client with the deployed `https://<origin>/mcp` URL and an `Authorization: Bearer <generated-key>` HTTP header. Deletion is checked from PostgreSQL on every call and takes effect immediately. MCP keys cannot access browser pages, manage other keys, include companies, or submit comparisons.
+Add `https://<origin>/mcp` as a remote Streamable HTTP MCP server. The client opens a browser window where you sign in with Pocket ID and approve its access on a consent screen; no API key or manually copied token is needed. The authenticated **MCP** page (`/admin/mcp`) shows the URL and ready-to-copy setup for Claude Code, Codex, Claude (web and desktop), and ChatGPT.
+
+Executive Arena is the OAuth 2.1 authorization server for MCP clients (Better Auth `mcp` and `cimd` plugins): Authorization Code with PKCE S256, Client ID Metadata Documents and Dynamic Client Registration, 15-minute JWT access tokens bound to the `/mcp` audience, and rotating refresh tokens through `offline_access`. Discovery is published at `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server/api/auth`. Tool access is granted by scope, enforced on every call including JSON-RPC batches:
+
+| Scope            | Tools                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| `research:read`  | `get_cohort_status`, `list_companies`, `get_company_profile(s)`, `validate_portrait_candidate(s)` |
+| `research:write` | `claim_companies`, `renew_company_claim`, `release_company_claim`, `publish_executive_profile(s)` |
+| `cohort:manage`  | `sync_massive_universe`, `exclude_companies`, `freeze_cohort`                                     |
+
+**Connected apps** on the same page lists each authorized app with its scopes and authorization date. Revoking removes the consent and refresh tokens immediately; an access token the app already holds stays valid until it expires (at most 15 minutes). MCP tokens cannot access browser pages, manage connected apps, include companies, or submit comparisons. Claims, synchronizations, and research snapshots record the OAuth client that performed them.
 
 ## Portrait Backfill
 
@@ -72,12 +83,13 @@ advances the queue after native confirmation.
 
 ## Authentication Setup
 
-Configure a confidential Authorization Code client with ClientSecretPost, PKCE S256, and the provider access policy as the sole admission control; do not create an application allowlist. Executive Arena stores only an opaque application session in its cookie.
+Browser sign-in uses Better Auth's generic OAuth provider against Pocket ID. Configure a confidential Authorization Code client with PKCE S256 and the provider access policy as the sole admission control; do not create an application allowlist. Browser sessions expire after 24 hours without explicit user activity and never outlive seven days; signing out also ends the Pocket ID session.
 
 Public Client: Off  
-Callback URL: `/auth/callback`  
+Callback URL: `/api/auth/oauth2/callback/pocket-id`  
 Logout Callback URL: `/auth/logged-out`  
-Authentication environment variables: `ORIGIN`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET` are required; see [Environment](#environment).
+Scopes: `openid`, `email`, `profile`  
+Authentication environment variables: `ORIGIN`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `BETTER_AUTH_SECRET` are required; see [Environment](#environment). The server refuses to start when Pocket ID discovery fails.
 
 ## Coolify Deployment
 
@@ -85,7 +97,7 @@ Authentication environment variables: `ORIGIN`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`,
 - Base Directory: `/`.
 - Do not enable static-site mode or set a Publish Directory.
 - No pre- or post-deployment command is required; the server applies checked-in database migrations before serving requests.
-- Set these required runtime environment variables in Coolify: `DATABASE_URL`, `ORIGIN`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET`. `BODY_SIZE_LIMIT` may override the `25M` production default. Keep `ORIGIN` available at build time as well (Coolify's default), because the build embeds it as SvelteKit's public origin.
+- Set these required runtime environment variables in Coolify: `DATABASE_URL`, `ORIGIN`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `BETTER_AUTH_SECRET`. `BODY_SIZE_LIMIT` may override the `25M` production default. Keep `ORIGIN` available at build time as well (Coolify's default), because the build embeds it as SvelteKit's public origin.
 - Set `MASSIVE_API_KEY` as a secret runtime variable so MCP agents can synchronize the company
   universe.
-- No MCP credential is configured in Coolify; generate and delete MCP keys from the deployed authenticated website.
+- No MCP credential is configured in Coolify; MCP clients authorize through OAuth in the browser.

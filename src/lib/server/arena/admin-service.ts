@@ -41,7 +41,7 @@ export interface NewCompanyInput extends CompanyMetadataInput {
 export interface ProfileImportOptions {
 	now?: Date;
 	claimClock?: () => Date;
-	submittedByApiKeyId?: string;
+	submittedByClientId?: string;
 	publicationClaims?: readonly ProfilePublicationClaim[];
 }
 
@@ -355,7 +355,7 @@ export async function importCompanyProfile(
 	const result = await createDatabaseResearchImportService(db, {
 		now: () => now,
 		claimClock: options.claimClock,
-		submittedByApiKeyId: options.submittedByApiKeyId,
+		submittedByClientId: options.submittedByClientId,
 		publicationClaims: options.publicationClaims
 	}).importProfiles([validatedProfile]);
 	const imported = result.profiles[0];

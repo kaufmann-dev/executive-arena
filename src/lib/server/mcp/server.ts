@@ -12,7 +12,7 @@ import {
 import { reviewedIssuerAliasesSchema } from '#lib/research/universe.js';
 import { excludeCompanies } from '#lib/server/arena/admin-service.js';
 import { CompanyClaimError, MAX_COMPANY_CLAIM_BATCH_SIZE } from '#lib/server/research-claims.js';
-import type { AuthenticatedMcpApiKey } from './api-keys';
+import { TOOL_SCOPES, type McpActor } from './scopes';
 import {
 	databaseFailureMetadata,
 	logProfilePublicationFailure,
@@ -364,349 +364,373 @@ const SERVER_INSTRUCTIONS = [
 	'For each executive, preferably submit three distinct real HTTPS portraits when they are readily available; fewer, including zero, is valid. Invalid candidates are discarded and reported without blocking the sourced text profile.',
 	'Call publish_executive_profile when the schema-version 4 identity, role, summary, and shared source are supported by evidence. It updates the live website immediately and may return missing_image.',
 	'If leadership evidence is merely insufficient, do not guess or exclude the company; leave it not ready and continue. Use executive_profile_incomplete only when diligent research establishes that a complete profile cannot be sourced.',
-	'Call freeze_cohort only after every included company is ready.'
+	'Call freeze_cohort only after every included company is ready.',
+	'Tools appear according to the access granted when the app was connected: research:read for inspection and portrait validation, research:write for claims and publication, and cohort:manage for universe sync, exclusions, and freezing.'
 ].join(' ');
 
-export function createExecutiveArenaMcpServer(apiKey: AuthenticatedMcpApiKey): McpServer {
+/**
+ * Builds the MCP server for one request, registering only the tools the token's scopes permit.
+ * The route also enforces each called tool's scope; hiding tools here is not authorization.
+ */
+export function createExecutiveArenaMcpServer(
+	actor: McpActor,
+	scopes: ReadonlySet<string>
+): McpServer {
+	const allows = (tool: string) => scopes.has(TOOL_SCOPES[tool] ?? '');
 	const server = new McpServer(
 		{ name: 'executive-arena', version: '1.0.0' },
 		{ instructions: SERVER_INSTRUCTIONS }
 	);
 
-	server.registerTool(
-		'sync_massive_universe',
-		{
-			title: 'Synchronize the Massive company universe',
-			description:
-				'Fetch, validate, and atomically import the active US common-stock universe from Massive. Omit asOf to use the current UTC date. If eligible listings lack CIKs, retry with reviewedAliases from ticker to a shared alias:stable-id.',
-			inputSchema: z.object({
-				asOf: z.iso.date().optional(),
-				reviewedAliases: reviewedIssuerAliasesSchema.optional()
-			}),
-			outputSchema: universeSyncOutputSchema,
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: true,
-				idempotentHint: false,
-				openWorldHint: true
-			}
-		},
-		async (input, extra) =>
-			runTool(() =>
-				syncMassiveUniverse(apiKey, input, {
-					signal: extra.signal,
-					onProgress: async (progress) => {
-						const progressToken = extra._meta?.progressToken;
-						if (progressToken === undefined) return;
-						await extra.sendNotification({
-							method: 'notifications/progress',
-							params: { progressToken, ...progress }
-						});
-					}
-				})
-			)
-	);
+	if (allows('sync_massive_universe'))
+		server.registerTool(
+			'sync_massive_universe',
+			{
+				title: 'Synchronize the Massive company universe',
+				description:
+					'Fetch, validate, and atomically import the active US common-stock universe from Massive. Omit asOf to use the current UTC date. If eligible listings lack CIKs, retry with reviewedAliases from ticker to a shared alias:stable-id.',
+				inputSchema: z.object({
+					asOf: z.iso.date().optional(),
+					reviewedAliases: reviewedIssuerAliasesSchema.optional()
+				}),
+				outputSchema: universeSyncOutputSchema,
+				annotations: {
+					readOnlyHint: false,
+					destructiveHint: true,
+					idempotentHint: false,
+					openWorldHint: true
+				}
+			},
+			async (input, extra) =>
+				runTool(() =>
+					syncMassiveUniverse(actor, input, {
+						signal: extra.signal,
+						onProgress: async (progress) => {
+							const progressToken = extra._meta?.progressToken;
+							if (progressToken === undefined) return;
+							await extra.sendNotification({
+								method: 'notifications/progress',
+								params: { progressToken, ...progress }
+							});
+						}
+					})
+				)
+		);
 
-	server.registerTool(
-		'get_cohort_status',
-		{
-			title: 'Get executive research coverage',
-			description: 'Return readiness totals and the current cohort and universe state.',
-			inputSchema: z.object({}),
-			outputSchema: coverageOutputSchema,
-			annotations: {
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: false
-			}
-		},
-		async () => runTool(getCohortStatus)
-	);
+	if (allows('get_cohort_status'))
+		server.registerTool(
+			'get_cohort_status',
+			{
+				title: 'Get executive research coverage',
+				description: 'Return readiness totals and the current cohort and universe state.',
+				inputSchema: z.object({}),
+				outputSchema: coverageOutputSchema,
+				annotations: {
+					readOnlyHint: true,
+					destructiveHint: false,
+					idempotentHint: true,
+					openWorldHint: false
+				}
+			},
+			async () => runTool(getCohortStatus)
+		);
 
-	server.registerTool(
-		'list_companies',
-		{
-			title: 'List companies for executive research',
-			description:
-				'Page through companies by readiness, company name, or ticker. Start with not-ready companies.',
-			inputSchema: z.object({
-				status: companyStatusSchema.default('not_ready'),
-				query: z.string().trim().max(100).optional(),
-				cursor: z.string().max(1_000).optional(),
-				limit: z.number().int().min(1).max(50).default(20)
-			}),
-			outputSchema: companyListOutputSchema,
-			annotations: {
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: false
-			}
-		},
-		async (input) => runTool(() => listCompanies(input))
-	);
+	if (allows('list_companies'))
+		server.registerTool(
+			'list_companies',
+			{
+				title: 'List companies for executive research',
+				description:
+					'Page through companies by readiness, company name, or ticker. Start with not-ready companies.',
+				inputSchema: z.object({
+					status: companyStatusSchema.default('not_ready'),
+					query: z.string().trim().max(100).optional(),
+					cursor: z.string().max(1_000).optional(),
+					limit: z.number().int().min(1).max(50).default(20)
+				}),
+				outputSchema: companyListOutputSchema,
+				annotations: {
+					readOnlyHint: true,
+					destructiveHint: false,
+					idempotentHint: true,
+					openWorldHint: false
+				}
+			},
+			async (input) => runTool(() => listCompanies(input))
+		);
 
-	server.registerTool(
-		'exclude_companies',
-		{
-			title: 'Exclude companies from executive research',
-			description:
-				'Atomically exclude 1-25 companies with verified exclusion reasons. The entire request fails without changes if any item is invalid. Repeating an identical request is unchanged. retainedCompanyId is required only for overlapping executive coverage.',
-			inputSchema: z.object({
-				exclusions: excludeCompaniesInputSchema
-			}),
-			outputSchema: excludeCompaniesOutputSchema,
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: true,
-				idempotentHint: true,
-				openWorldHint: false
-			}
-		},
-		async ({ exclusions }) => runTool(() => excludeCompanies(exclusions))
-	);
+	if (allows('exclude_companies'))
+		server.registerTool(
+			'exclude_companies',
+			{
+				title: 'Exclude companies from executive research',
+				description:
+					'Atomically exclude 1-25 companies with verified exclusion reasons. The entire request fails without changes if any item is invalid. Repeating an identical request is unchanged. retainedCompanyId is required only for overlapping executive coverage.',
+				inputSchema: z.object({
+					exclusions: excludeCompaniesInputSchema
+				}),
+				outputSchema: excludeCompaniesOutputSchema,
+				annotations: {
+					readOnlyHint: false,
+					destructiveHint: true,
+					idempotentHint: true,
+					openWorldHint: false
+				}
+			},
+			async ({ exclusions }) => runTool(() => excludeCompanies(exclusions))
+		);
 
-	server.registerTool(
-		'claim_companies',
-		{
-			title: 'Claim companies for executive research',
-			description:
-				'Atomically claim up to ten currently unclaimed, included, not-ready companies for 45 minutes and return complete research tasks with bearer claim tokens.',
-			inputSchema: z.object({
-				limit: z.number().int().min(1).max(MAX_COMPANY_CLAIM_BATCH_SIZE).default(1)
-			}),
-			outputSchema: claimCompaniesOutputSchema,
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: false,
-				idempotentHint: false,
-				openWorldHint: false
-			}
-		},
-		async (input) => runTool(() => claimCompanies(apiKey, input))
-	);
+	if (allows('claim_companies'))
+		server.registerTool(
+			'claim_companies',
+			{
+				title: 'Claim companies for executive research',
+				description:
+					'Atomically claim up to ten currently unclaimed, included, not-ready companies for 45 minutes and return complete research tasks with bearer claim tokens.',
+				inputSchema: z.object({
+					limit: z.number().int().min(1).max(MAX_COMPANY_CLAIM_BATCH_SIZE).default(1)
+				}),
+				outputSchema: claimCompaniesOutputSchema,
+				annotations: {
+					readOnlyHint: false,
+					destructiveHint: false,
+					idempotentHint: false,
+					openWorldHint: false
+				}
+			},
+			async (input) => runTool(() => claimCompanies(actor, input))
+		);
 
-	server.registerTool(
-		'renew_company_claim',
-		{
-			title: 'Renew a company research claim',
-			description: 'Extend a matching active company claim for another 45 minutes.',
-			inputSchema: z.object({
-				companyId: uuidSchema,
-				claimToken: companyClaimTokenSchema
-			}),
-			outputSchema: renewCompanyClaimOutputSchema,
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: false,
-				idempotentHint: false,
-				openWorldHint: false
-			}
-		},
-		async ({ companyId, claimToken }) => runTool(() => renewCompanyClaim(companyId, claimToken))
-	);
+	if (allows('renew_company_claim'))
+		server.registerTool(
+			'renew_company_claim',
+			{
+				title: 'Renew a company research claim',
+				description: 'Extend a matching active company claim for another 45 minutes.',
+				inputSchema: z.object({
+					companyId: uuidSchema,
+					claimToken: companyClaimTokenSchema
+				}),
+				outputSchema: renewCompanyClaimOutputSchema,
+				annotations: {
+					readOnlyHint: false,
+					destructiveHint: false,
+					idempotentHint: false,
+					openWorldHint: false
+				}
+			},
+			async ({ companyId, claimToken }) => runTool(() => renewCompanyClaim(companyId, claimToken))
+		);
 
-	server.registerTool(
-		'release_company_claim',
-		{
-			title: 'Release a company research claim',
-			description:
-				'Release a matching company claim immediately so another worker can claim the company.',
-			inputSchema: z.object({
-				companyId: uuidSchema,
-				claimToken: companyClaimTokenSchema
-			}),
-			outputSchema: releaseCompanyClaimOutputSchema,
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: false
-			}
-		},
-		async ({ companyId, claimToken }) => runTool(() => releaseCompanyClaim(companyId, claimToken))
-	);
+	if (allows('release_company_claim'))
+		server.registerTool(
+			'release_company_claim',
+			{
+				title: 'Release a company research claim',
+				description:
+					'Release a matching company claim immediately so another worker can claim the company.',
+				inputSchema: z.object({
+					companyId: uuidSchema,
+					claimToken: companyClaimTokenSchema
+				}),
+				outputSchema: releaseCompanyClaimOutputSchema,
+				annotations: {
+					readOnlyHint: false,
+					destructiveHint: false,
+					idempotentHint: true,
+					openWorldHint: false
+				}
+			},
+			async ({ companyId, claimToken }) => runTool(() => releaseCompanyClaim(companyId, claimToken))
+		);
 
-	server.registerTool(
-		'get_company_profile',
-		{
-			title: 'Get a company profile',
-			description:
-				'Return company identity, the current reconstructed profile, and exact publication requirements.',
-			inputSchema: z.object({ companyId: uuidSchema }),
-			outputSchema: companyProfileOutputSchema,
-			annotations: {
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: false
-			}
-		},
-		async ({ companyId }) => runTool(() => getCompanyProfile(companyId))
-	);
+	if (allows('get_company_profile'))
+		server.registerTool(
+			'get_company_profile',
+			{
+				title: 'Get a company profile',
+				description:
+					'Return company identity, the current reconstructed profile, and exact publication requirements.',
+				inputSchema: z.object({ companyId: uuidSchema }),
+				outputSchema: companyProfileOutputSchema,
+				annotations: {
+					readOnlyHint: true,
+					destructiveHint: false,
+					idempotentHint: true,
+					openWorldHint: false
+				}
+			},
+			async ({ companyId }) => runTool(() => getCompanyProfile(companyId))
+		);
 
-	server.registerTool(
-		'get_company_profiles',
-		{
-			title: 'Get multiple company profiles',
-			description: 'Return complete research tasks for up to 25 known company IDs in input order.',
-			inputSchema: z.object({
-				companyIds: z.array(uuidSchema).min(1).max(MAX_MCP_BATCH_SIZE)
-			}),
-			outputSchema: z.object({ items: z.array(companyProfileOutputSchema) }),
-			annotations: {
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: false
-			}
-		},
-		async ({ companyIds }) =>
-			runTool(async () => ({
-				items: await Promise.all(companyIds.map((companyId) => getCompanyProfile(companyId)))
-			}))
-	);
-
-	server.registerTool(
-		'validate_portrait_candidate',
-		{
-			title: 'Validate a portrait image candidate',
-			description:
-				'Download and validate one direct HTTPS image asset without publishing or storing it. Returns only sanitized response and image metadata.',
-			inputSchema: z.object({ imageUrl: z.url() }),
-			outputSchema: portraitCandidateOutputSchema,
-			annotations: {
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: true
-			}
-		},
-		async ({ imageUrl }) => runTool(() => validatePortraitCandidate(imageUrl))
-	);
-
-	server.registerTool(
-		'validate_portrait_candidates',
-		{
-			title: 'Validate portrait image candidates in bulk',
-			description:
-				'Download and validate up to 25 direct HTTPS image assets concurrently without publishing or storing them. Results preserve input order.',
-			inputSchema: z.object({
-				imageUrls: z.array(z.url()).min(1).max(MAX_MCP_BATCH_SIZE)
-			}),
-			outputSchema: batchPortraitOutputSchema,
-			annotations: {
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: true
-			}
-		},
-		async ({ imageUrls }) =>
-			runTool(async () => ({
-				results: await mapConcurrent(imageUrls, 8, async (imageUrl, index) => ({
-					index,
-					...(await validatePortraitCandidate(imageUrl))
+	if (allows('get_company_profiles'))
+		server.registerTool(
+			'get_company_profiles',
+			{
+				title: 'Get multiple company profiles',
+				description:
+					'Return complete research tasks for up to 25 known company IDs in input order.',
+				inputSchema: z.object({
+					companyIds: z.array(uuidSchema).min(1).max(MAX_MCP_BATCH_SIZE)
+				}),
+				outputSchema: z.object({ items: z.array(companyProfileOutputSchema) }),
+				annotations: {
+					readOnlyHint: true,
+					destructiveHint: false,
+					idempotentHint: true,
+					openWorldHint: false
+				}
+			},
+			async ({ companyIds }) =>
+				runTool(async () => ({
+					items: await Promise.all(companyIds.map((companyId) => getCompanyProfile(companyId)))
 				}))
-			}))
-	);
+		);
 
-	server.registerTool(
-		'publish_executive_profile',
-		{
-			title: 'Publish an executive profile',
-			description:
-				'Validate and immediately publish a sourced executive profile for one included company. Portrait failures are reported without blocking valid text. This changes the live website.',
-			inputSchema: z.object({
-				companyId: uuidSchema,
-				profile: executiveProfileMcpSubmissionSchema,
-				claimToken: companyClaimTokenSchema.optional()
-			}),
-			outputSchema: publishOutputSchema,
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: true,
-				idempotentHint: true,
-				openWorldHint: true
-			}
-		},
-		async ({ companyId, profile, claimToken }) =>
-			runTool(() =>
-				publishExecutiveProfileWithLogging(apiKey, companyId, profile, new Date(), claimToken)
-			)
-	);
+	if (allows('validate_portrait_candidate'))
+		server.registerTool(
+			'validate_portrait_candidate',
+			{
+				title: 'Validate a portrait image candidate',
+				description:
+					'Download and validate one direct HTTPS image asset without publishing or storing it. Returns only sanitized response and image metadata.',
+				inputSchema: z.object({ imageUrl: z.url() }),
+				outputSchema: portraitCandidateOutputSchema,
+				annotations: {
+					readOnlyHint: true,
+					destructiveHint: false,
+					idempotentHint: true,
+					openWorldHint: true
+				}
+			},
+			async ({ imageUrl }) => runTool(() => validatePortraitCandidate(imageUrl))
+		);
 
-	server.registerTool(
-		'publish_executive_profiles',
-		{
-			title: 'Publish multiple executive profiles',
-			description:
-				'Validate and publish up to 25 sourced profiles sequentially. Each company is isolated so one rejection does not abort successful publications.',
-			inputSchema: z.object({
-				items: z
-					.array(
-						z.object({
-							companyId: uuidSchema,
-							profile: executiveProfileMcpSubmissionSchema,
-							claimToken: companyClaimTokenSchema.optional()
-						})
-					)
-					.min(1)
-					.max(MAX_MCP_BATCH_SIZE)
-			}),
-			outputSchema: batchPublishOutputSchema,
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: true,
-				idempotentHint: true,
-				openWorldHint: true
-			}
-		},
-		async ({ items }) =>
-			runTool(async () => ({
-				results: await mapConcurrent(items, 1, async (item, index) => {
-					try {
-						return {
-							index,
-							status: 'published' as const,
-							...(await publishExecutiveProfileWithLogging(
-								apiKey,
-								item.companyId,
-								item.profile,
-								new Date(),
-								item.claimToken
-							))
-						};
-					} catch (cause) {
-						return {
-							index,
-							companyId: item.companyId,
-							status: 'rejected' as const,
-							error: toolError(cause)
-						};
-					}
-				})
-			}))
-	);
+	if (allows('validate_portrait_candidates'))
+		server.registerTool(
+			'validate_portrait_candidates',
+			{
+				title: 'Validate portrait image candidates in bulk',
+				description:
+					'Download and validate up to 25 direct HTTPS image assets concurrently without publishing or storing them. Results preserve input order.',
+				inputSchema: z.object({
+					imageUrls: z.array(z.url()).min(1).max(MAX_MCP_BATCH_SIZE)
+				}),
+				outputSchema: batchPortraitOutputSchema,
+				annotations: {
+					readOnlyHint: true,
+					destructiveHint: false,
+					idempotentHint: true,
+					openWorldHint: true
+				}
+			},
+			async ({ imageUrls }) =>
+				runTool(async () => ({
+					results: await mapConcurrent(imageUrls, 8, async (imageUrl, index) => ({
+						index,
+						...(await validatePortraitCandidate(imageUrl))
+					}))
+				}))
+		);
 
-	server.registerTool(
-		'freeze_cohort',
-		{
-			title: 'Freeze the executive cohort',
-			description:
-				'Validate complete sourced, portrait-ready coverage and irreversibly freeze the current company universe. Repeated calls return the existing frozen state.',
-			inputSchema: z.object({}),
-			outputSchema: freezeOutputSchema,
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: true,
-				idempotentHint: true,
-				openWorldHint: false
-			}
-		},
-		async () => runTool(freezeCohort)
-	);
+	if (allows('publish_executive_profile'))
+		server.registerTool(
+			'publish_executive_profile',
+			{
+				title: 'Publish an executive profile',
+				description:
+					'Validate and immediately publish a sourced executive profile for one included company. Portrait failures are reported without blocking valid text. This changes the live website.',
+				inputSchema: z.object({
+					companyId: uuidSchema,
+					profile: executiveProfileMcpSubmissionSchema,
+					claimToken: companyClaimTokenSchema.optional()
+				}),
+				outputSchema: publishOutputSchema,
+				annotations: {
+					readOnlyHint: false,
+					destructiveHint: true,
+					idempotentHint: true,
+					openWorldHint: true
+				}
+			},
+			async ({ companyId, profile, claimToken }) =>
+				runTool(() =>
+					publishExecutiveProfileWithLogging(actor, companyId, profile, new Date(), claimToken)
+				)
+		);
+
+	if (allows('publish_executive_profiles'))
+		server.registerTool(
+			'publish_executive_profiles',
+			{
+				title: 'Publish multiple executive profiles',
+				description:
+					'Validate and publish up to 25 sourced profiles sequentially. Each company is isolated so one rejection does not abort successful publications.',
+				inputSchema: z.object({
+					items: z
+						.array(
+							z.object({
+								companyId: uuidSchema,
+								profile: executiveProfileMcpSubmissionSchema,
+								claimToken: companyClaimTokenSchema.optional()
+							})
+						)
+						.min(1)
+						.max(MAX_MCP_BATCH_SIZE)
+				}),
+				outputSchema: batchPublishOutputSchema,
+				annotations: {
+					readOnlyHint: false,
+					destructiveHint: true,
+					idempotentHint: true,
+					openWorldHint: true
+				}
+			},
+			async ({ items }) =>
+				runTool(async () => ({
+					results: await mapConcurrent(items, 1, async (item, index) => {
+						try {
+							return {
+								index,
+								status: 'published' as const,
+								...(await publishExecutiveProfileWithLogging(
+									actor,
+									item.companyId,
+									item.profile,
+									new Date(),
+									item.claimToken
+								))
+							};
+						} catch (cause) {
+							return {
+								index,
+								companyId: item.companyId,
+								status: 'rejected' as const,
+								error: toolError(cause)
+							};
+						}
+					})
+				}))
+		);
+
+	if (allows('freeze_cohort'))
+		server.registerTool(
+			'freeze_cohort',
+			{
+				title: 'Freeze the executive cohort',
+				description:
+					'Validate complete sourced, portrait-ready coverage and irreversibly freeze the current company universe. Repeated calls return the existing frozen state.',
+				inputSchema: z.object({}),
+				outputSchema: freezeOutputSchema,
+				annotations: {
+					readOnlyHint: false,
+					destructiveHint: true,
+					idempotentHint: true,
+					openWorldHint: false
+				}
+			},
+			async () => runTool(freezeCohort)
+		);
 
 	return server;
 }
@@ -770,14 +794,14 @@ function toolError(cause: unknown) {
 }
 
 async function publishExecutiveProfileWithLogging(
-	apiKey: AuthenticatedMcpApiKey,
+	actor: McpActor,
 	companyId: string,
 	profile: z.infer<typeof executiveProfileMcpSubmissionSchema>,
 	now: Date,
 	claimToken?: string
 ) {
 	try {
-		return await publishExecutiveProfile(apiKey, companyId, profile, now, claimToken);
+		return await publishExecutiveProfile(actor, companyId, profile, now, claimToken);
 	} catch (cause) {
 		const failure =
 			cause instanceof ProfilePublicationFailure

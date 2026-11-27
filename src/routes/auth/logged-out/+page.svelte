@@ -11,6 +11,6 @@
 	eyebrow="Session ended"
 	title="You’re signed out"
 	description="Your Executive Arena session and Pocket ID session have ended."
-	actionHref={resolve('auth/login')}
+	action={{ href: resolve('auth/login') }}
 	actionLabel="Return to sign in"
 />

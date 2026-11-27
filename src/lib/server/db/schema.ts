@@ -21,6 +21,10 @@ import {
 	uuid
 } from 'drizzle-orm/pg-core';
 
+import { oauthClient } from './auth-schema';
+
+export * from './auth-schema';
+
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 	dataType() {
@@ -33,48 +37,10 @@ export type LeadershipRole =
 	'ceo' | 'co_ceo' | 'president' | 'executive_chair' | 'managing_director';
 export type PairingPhase = 'connectivity' | 'coverage' | 'adaptive' | 'exploration';
 export type MassiveUniverseSyncStatus = 'running' | 'needs_alias_review' | 'failed' | 'completed';
-export const oidcTransaction = pgTable(
-	'oidc_transaction',
-	{
-		stateHash: text('state_hash').primaryKey(),
-		browserTokenHash: text('browser_token_hash').notNull(),
-		nonce: text('nonce').notNull(),
-		codeVerifier: text('code_verifier').notNull(),
-		expiresAt: timestamptz('expires_at').notNull(),
-		createdAt: timestamptz('created_at').notNull().defaultNow()
-	},
-	(table) => [index('oidc_transaction_expires_at_idx').on(table.expiresAt)]
-);
-
-export const appSession = pgTable(
-	'app_session',
-	{
-		tokenHash: text('token_hash').primaryKey(),
-		idToken: text('id_token').notNull(),
-		createdAt: timestamptz('created_at').notNull().defaultNow(),
-		lastActiveAt: timestamptz('last_active_at').notNull(),
-		expiresAt: timestamptz('expires_at').notNull()
-	},
-	(table) => [index('app_session_expires_at_idx').on(table.expiresAt)]
-);
-
-export const mcpApiKey = pgTable(
-	'mcp_api_key',
-	{
-		id: uuid('id').primaryKey().defaultRandom(),
-		name: text('name').notNull(),
-		prefix: text('prefix').notNull().unique(),
-		tokenHash: text('token_hash').notNull().unique(),
-		createdAt: timestamptz('created_at').notNull().defaultNow(),
-		lastUsedAt: timestamptz('last_used_at')
-	},
-	(table) => [index('mcp_api_key_created_at_idx').on(table.createdAt)]
-);
-
 export const reviewedIssuerAlias = pgTable('reviewed_issuer_alias', {
 	ticker: text('ticker').primaryKey(),
 	issuerKey: text('issuer_key').notNull(),
-	reviewedByApiKeyId: uuid('reviewed_by_api_key_id').references(() => mcpApiKey.id, {
+	reviewedByClientId: text('reviewed_by_client_id').references(() => oauthClient.clientId, {
 		onDelete: 'set null'
 	}),
 	createdAt: timestamptz('created_at').notNull().defaultNow(),
@@ -87,7 +53,7 @@ export const massiveUniverseSync = pgTable(
 		id: uuid('id').primaryKey().defaultRandom(),
 		asOf: timestamptz('as_of').notNull(),
 		status: text('status').$type<MassiveUniverseSyncStatus>().notNull(),
-		requestedByApiKeyId: uuid('requested_by_api_key_id').references(() => mcpApiKey.id, {
+		requestedByClientId: text('requested_by_client_id').references(() => oauthClient.clientId, {
 			onDelete: 'set null'
 		}),
 		leaseExpiresAt: timestamptz('lease_expires_at'),
@@ -191,7 +157,7 @@ export const executiveResearchClaim = pgTable(
 			.primaryKey()
 			.references(() => company.id, { onDelete: 'cascade' }),
 		tokenHash: text('token_hash').notNull().unique(),
-		claimedByApiKeyId: uuid('claimed_by_api_key_id').references(() => mcpApiKey.id, {
+		claimedByClientId: text('claimed_by_client_id').references(() => oauthClient.clientId, {
 			onDelete: 'set null'
 		}),
 		claimedAt: timestamptz('claimed_at').notNull(),
@@ -462,14 +428,14 @@ export const researchSnapshot = pgTable(
 		asOf: timestamptz('as_of').notNull(),
 		payload: jsonb('payload').notNull(),
 		payloadHash: text('payload_hash'),
-		submittedByApiKeyId: uuid('submitted_by_api_key_id'),
+		submittedByClientId: text('submitted_by_client_id'),
 		createdAt: timestamptz('created_at').notNull().defaultNow()
 	},
 	(table) => [
 		foreignKey({
-			columns: [table.submittedByApiKeyId],
-			foreignColumns: [mcpApiKey.id],
-			name: 'research_snapshot_api_key_fk'
+			columns: [table.submittedByClientId],
+			foreignColumns: [oauthClient.clientId],
+			name: 'research_snapshot_client_fk'
 		}).onDelete('set null')
 	]
 );

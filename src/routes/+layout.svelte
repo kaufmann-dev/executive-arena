@@ -2,8 +2,8 @@
 	import {
 		Building2,
 		ChartNoAxesColumnIncreasing,
-		KeyRound,
 		Menu,
+		Plug,
 		Images,
 		ShieldCheck,
 		Swords,
@@ -105,11 +105,11 @@
 					<Images size={16} />Portraits
 				</a>
 				<a
-					href={resolve('admin/api-keys')}
-					class={{ active: isActive(resolve('admin/api-keys')) }}
+					href={resolve('admin/mcp')}
+					class={{ active: isActive(resolve('admin/mcp')) }}
 					onclick={closeMobileMenu}
 				>
-					<KeyRound size={16} />API Keys
+					<Plug size={16} />MCP
 				</a>
 			</nav>
 			<form method="POST" action="/auth/logout">

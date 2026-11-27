@@ -15,6 +15,9 @@ export default defineConfig({
 			adapter: adapter(),
 			// Public origin behind the reverse proxy; used for CSRF checks and request URLs.
 			paths: { origin: process.env.ORIGIN || undefined },
+			// OAuth clients post token requests cross-origin, so the built-in form check is replaced by
+			// `isForbiddenCrossSiteForm` in hooks.server.ts, which exempts only Better Auth's routes.
+			csrf: { trustedOrigins: ['*'] },
 			csp: {
 				mode: 'auto',
 				directives: {

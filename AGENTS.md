@@ -41,14 +41,15 @@ pnpm db:migrate
 - UI: custom responsive CSS with Tailwind CSS available through Vite
 - Icons: `@lucide/svelte`
 - Database: Drizzle ORM with PostgreSQL
-- Authentication: confidential OIDC Authorization Code flow through `openid-client`
+- Authentication: Better Auth with `genericOAuth` (Pocket ID browser sign-in) plus `jwt`,
+  `@better-auth/mcp`, and `@better-auth/cimd` (OAuth 2.1 authorization server for MCP clients)
 - Validation: Zod
 - Images: Sharp with privately stored WebP portraits
 - Testing: Vitest with separate server and database-integration projects
-- Agent API: Model Context Protocol over stateless Streamable HTTP
+- Agent API: Model Context Protocol over stateless Streamable HTTP, protected by `requireMcpAuth`
 
 Do not introduce optional template infrastructure unless the product feature requires it. This
-project does not use Better Auth, shadcn-svelte, Superforms, mode-watcher, Resend, or Paraglide.
+project does not use shadcn-svelte, Superforms, mode-watcher, Resend, or Paraglide.
 
 ## Svelte 5 Patterns
 
@@ -84,7 +85,14 @@ Avoid legacy `export let`, `$$props`, `$:` statements, slots, `<svelte:component
 ## Server, Data, and Security
 
 - Validate server-action and MCP inputs with Zod before mutation.
-- Keep browser authentication and MCP API-key authentication separate.
+- Keep browser sessions and MCP OAuth access tokens separate: `/mcp` accepts only audience-bound
+  access tokens, never session cookies or Pocket ID tokens.
+- `src/lib/server/mcp/scopes.ts` is the single tool-to-scope mapping. Every new tool needs a scope
+  entry; the server lists only permitted tools and the route enforces the scope of every call.
+- Better Auth tables live in `src/lib/server/db/auth-schema.ts`, generated with `npx auth generate`.
+  Keep `better-auth` and `@better-auth/*` packages on the same version.
+- Session expiry is stored on the Better Auth session row: 24 hours idle, extended only through
+  `/auth/activity`, capped at seven days from sign-in (`session-policy.ts`).
 - Never interpolate a JavaScript `Date` directly into a raw Drizzle `sql` template. Bind it with
   the relevant timestamp column's encoder, such as `sql.param(value, table.timestampColumn)`, so the
   PostgreSQL driver receives an encoded value.
@@ -94,8 +102,8 @@ Avoid legacy `export let`, `$$props`, `$:` statements, slots, `<svelte:component
 - Keep profile publication atomic and schema-version 4. Each executive requires one shared profile
   source; facts and portrait provenance are optional. Zero to three remote portraits may be submitted,
   and invalid portraits must not block an otherwise valid text profile.
-- Do not expose portrait bytes, session secrets, OIDC secrets, Massive credentials, or MCP tokens in
-  logs or client data.
+- Do not expose portrait bytes, session secrets, OIDC secrets, `BETTER_AUTH_SECRET`, Massive
+  credentials, or OAuth tokens in logs or client data.
 - Read deployment variables from `process.env`; required variables are documented in `README.md` and
   `.env.example`.
 

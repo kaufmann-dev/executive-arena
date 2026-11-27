@@ -33,7 +33,7 @@ import {
 	parseCompanyClaimToken
 } from '#lib/server/research-claims.js';
 import { activeCompanyClaimExists } from '#lib/server/research-claim-query.js';
-import type { AuthenticatedMcpApiKey } from './api-keys';
+import type { McpActor } from './scopes';
 import { ProfilePublicationFailure, type ProfilePublicationStage } from './publication-error';
 
 export type McpCompanyStatus = 'all' | 'not_ready' | 'missing_image' | 'ready' | 'excluded';
@@ -281,7 +281,7 @@ export async function getCompanyProfile(companyId: string, now = new Date()) {
 }
 
 export async function claimCompanies(
-	apiKey: AuthenticatedMcpApiKey,
+	actor: McpActor,
 	input: ClaimResearchCompaniesInput,
 	now = new Date()
 ) {
@@ -326,7 +326,7 @@ export async function claimCompanies(
 				claims.map((claim) => ({
 					companyId: claim.companyId,
 					tokenHash: claim.tokenHash,
-					claimedByApiKeyId: apiKey.id,
+					claimedByClientId: actor.clientId,
 					claimedAt: now,
 					expiresAt
 				}))
@@ -398,7 +398,7 @@ export async function releaseCompanyClaim(companyId: string, claimToken: string,
 }
 
 export async function publishExecutiveProfile(
-	apiKey: AuthenticatedMcpApiKey,
+	actor: McpActor,
 	companyId: string,
 	value: unknown,
 	now = new Date(),
@@ -479,7 +479,7 @@ export async function publishExecutiveProfile(
 		importCompanyProfile(stored.id, profile, {
 			now,
 			claimClock,
-			submittedByApiKeyId: apiKey.id,
+			submittedByClientId: actor.clientId,
 			publicationClaims: [{ companyId, tokenHash }]
 		})
 	);
@@ -567,7 +567,7 @@ async function requireMcpWritableCompany(companyId: string, profile: ExecutivePr
 	if (!stored.included) {
 		throw new McpResearchError(
 			'company_excluded',
-			'API keys cannot publish profiles for excluded companies'
+			'MCP clients cannot publish profiles for excluded companies'
 		);
 	}
 	return stored;

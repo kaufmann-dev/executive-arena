@@ -87,7 +87,7 @@ describe('research import service', () => {
 			claimCheckedAt: NOW,
 			pairingSeed: SEED,
 			publicationClaims: null,
-			submittedByApiKeyId: null
+			submittedByClientId: null
 		});
 	});
 

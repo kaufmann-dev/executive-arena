@@ -1,13 +1,24 @@
-import { OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_ISSUER, ORIGIN } from '$app/env/private';
+import {
+	BETTER_AUTH_SECRET,
+	OIDC_CLIENT_ID,
+	OIDC_CLIENT_SECRET,
+	OIDC_ISSUER,
+	ORIGIN
+} from '$app/env/private';
 
 export interface AuthSettings {
 	issuer: URL;
 	clientId: string;
 	clientSecret: string;
 	origin: URL;
-	callbackUrl: URL;
+	/** Signs Better Auth cookies and encrypts stored OAuth signing keys. */
+	secret: string;
+	/** The MCP endpoint's protected resource identifier; issued access tokens carry it as `aud`. */
+	mcpResource: string;
 	postLogoutUrl: URL;
 }
+
+const MIN_SECRET_LENGTH = 32;
 
 type AuthEnvironment = Readonly<Record<string, string | undefined>>;
 
@@ -39,17 +50,28 @@ export function parseAuthSettings(source: AuthEnvironment): AuthSettings {
 	const issuer = absoluteUrl('OIDC_ISSUER', required('OIDC_ISSUER', source.OIDC_ISSUER));
 	const origin = absoluteUrl('ORIGIN', required('ORIGIN', source.ORIGIN));
 	if (origin.pathname !== '/') throw new Error('ORIGIN must not contain a path');
+	const secret = required('BETTER_AUTH_SECRET', source.BETTER_AUTH_SECRET);
+	if (secret.length < MIN_SECRET_LENGTH) {
+		throw new Error(`BETTER_AUTH_SECRET must be at least ${MIN_SECRET_LENGTH} characters`);
+	}
 
 	return {
 		issuer,
 		clientId: required('OIDC_CLIENT_ID', source.OIDC_CLIENT_ID),
 		clientSecret: required('OIDC_CLIENT_SECRET', source.OIDC_CLIENT_SECRET),
 		origin,
-		callbackUrl: new URL('/auth/callback', origin),
+		secret,
+		mcpResource: new URL('/mcp', origin).href,
 		postLogoutUrl: new URL('/auth/logged-out', origin)
 	};
 }
 
 export function getAuthSettings(): AuthSettings {
-	return parseAuthSettings({ OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_ISSUER, ORIGIN });
+	return parseAuthSettings({
+		BETTER_AUTH_SECRET,
+		OIDC_CLIENT_ID,
+		OIDC_CLIENT_SECRET,
+		OIDC_ISSUER,
+		ORIGIN
+	});
 }

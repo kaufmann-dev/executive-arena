@@ -65,14 +65,14 @@ export interface UniverseWriteContext {
 	importedAt: Date;
 	asOf: Date;
 	snapshot: NormalizedUniverseSnapshot;
-	submittedByApiKeyId: string | null;
+	submittedByClientId: string | null;
 }
 
 export interface ProfileWriteContext {
 	importedAt: Date;
 	claimCheckedAt: Date;
 	pairingSeed: string;
-	submittedByApiKeyId: string | null;
+	submittedByClientId: string | null;
 	publicationClaims: readonly ProfilePublicationClaim[] | null;
 }
 
@@ -101,7 +101,7 @@ export interface ResearchImportServiceOptions {
 	pairingSeed?: () => string;
 	portraitConcurrency?: number;
 	portraitDiagnostic?: PortraitDiagnosticReporter;
-	submittedByApiKeyId?: string;
+	submittedByClientId?: string;
 	publicationClaims?: readonly ProfilePublicationClaim[];
 }
 

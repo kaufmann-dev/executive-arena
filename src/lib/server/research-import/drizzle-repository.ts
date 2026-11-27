@@ -211,7 +211,7 @@ async function writeUniverse(
 				asOf: context.asOf,
 				payload: context.snapshot,
 				payloadHash: context.snapshot.payloadSha256,
-				submittedByApiKeyId: context.submittedByApiKeyId
+				submittedByClientId: context.submittedByClientId
 			});
 
 			return {
@@ -379,7 +379,7 @@ async function writeProfile(
 		asOf: context.importedAt,
 		payload: profile,
 		payloadHash: profilePayloadHash(profile),
-		submittedByApiKeyId: context.submittedByApiKeyId
+		submittedByClientId: context.submittedByClientId
 	});
 
 	return {

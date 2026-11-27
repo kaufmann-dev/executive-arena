@@ -1,20 +1,28 @@
 <script lang="ts">
-	import { ArrowRight, ShieldCheck } from '@lucide/svelte';
+	import { ArrowRight, LoaderCircle, ShieldAlert, ShieldCheck } from '@lucide/svelte';
 	import type { ResolvedPathname } from '$app/types';
+
+	type Action =
+		| { href: ResolvedPathname; onclick?: never }
+		| { href?: never; onclick: () => void | Promise<void> };
 
 	let {
 		eyebrow,
 		title,
 		description,
-		actionHref,
+		action,
 		actionLabel,
+		pending = false,
+		error = null,
 		showComplianceLinks = false
 	}: {
 		eyebrow: string;
 		title: string;
 		description: string;
-		actionHref: ResolvedPathname;
+		action: Action;
 		actionLabel: string;
+		pending?: boolean;
+		error?: string | null;
 		showComplianceLinks?: boolean;
 	} = $props();
 </script>
@@ -35,12 +43,25 @@
 			<p>{description}</p>
 		</div>
 
-		<form method="GET" action={actionHref}>
-			<button class="auth-action" type="submit">
+		{#if error}
+			<p class="auth-error" role="alert"><ShieldAlert size={16} aria-hidden="true" />{error}</p>
+		{/if}
+
+		{#if action.href}
+			<a class="auth-action" href={action.href}>
 				{actionLabel}
 				<ArrowRight size={17} aria-hidden="true" />
+			</a>
+		{:else}
+			<button class="auth-action" type="button" disabled={pending} onclick={action.onclick}>
+				{actionLabel}
+				{#if pending}
+					<LoaderCircle class="spin" size={17} aria-label="Redirecting to Pocket ID" />
+				{:else}
+					<ArrowRight size={17} aria-hidden="true" />
+				{/if}
 			</button>
-		</form>
+		{/if}
 
 		<p class="identity-note">
 			<ShieldCheck size={15} aria-hidden="true" />
@@ -139,11 +160,38 @@
 		font: inherit;
 		font-size: 0.87rem;
 		font-weight: 750;
+		text-decoration: none;
 		cursor: pointer;
 	}
 
 	.auth-action:hover {
 		background: var(--accent-dark);
+	}
+
+	.auth-action:disabled {
+		cursor: progress;
+		opacity: 0.75;
+	}
+
+	.auth-action :global(.spin) {
+		animation: spin 0.9s linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.auth-error {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.45rem;
+		margin: 0 0 1rem;
+		color: var(--danger);
+		font-size: 0.82rem;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
 	}
 
 	.identity-note {

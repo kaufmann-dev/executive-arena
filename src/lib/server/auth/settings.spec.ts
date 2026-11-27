@@ -5,16 +5,17 @@ const VALID_ENVIRONMENT = {
 	ORIGIN: 'https://executives.example.com',
 	OIDC_ISSUER: 'https://identity.example.com/oidc/',
 	OIDC_CLIENT_ID: 'executive-arena',
-	OIDC_CLIENT_SECRET: 'provider-secret'
+	OIDC_CLIENT_SECRET: 'provider-secret',
+	BETTER_AUTH_SECRET: 'a'.repeat(32)
 };
 
 describe('OIDC authentication settings', () => {
-	test('derives the fixed callback URLs from the configured application origin', () => {
+	test('derives the MCP resource and logout URL from the configured application origin', () => {
 		const settings = parseAuthSettings(VALID_ENVIRONMENT);
 
 		expect(settings.issuer.href).toBe('https://identity.example.com/oidc/');
 		expect(settings.origin.href).toBe('https://executives.example.com/');
-		expect(settings.callbackUrl.href).toBe('https://executives.example.com/auth/callback');
+		expect(settings.mcpResource).toBe('https://executives.example.com/mcp');
 		expect(settings.postLogoutUrl.href).toBe('https://executives.example.com/auth/logged-out');
 		expect(settings.clientId).toBe('executive-arena');
 		expect(settings.clientSecret).toBe('provider-secret');
@@ -25,7 +26,8 @@ describe('OIDC authentication settings', () => {
 			ORIGIN: '  https://executives.example.com  ',
 			OIDC_ISSUER: '  https://identity.example.com/oidc/  ',
 			OIDC_CLIENT_ID: '  executive-arena  ',
-			OIDC_CLIENT_SECRET: '  provider-secret  '
+			OIDC_CLIENT_SECRET: '  provider-secret  ',
+			BETTER_AUTH_SECRET: VALID_ENVIRONMENT.BETTER_AUTH_SECRET
 		});
 
 		expect(settings.origin.href).toBe('https://executives.example.com/');
@@ -34,17 +36,26 @@ describe('OIDC authentication settings', () => {
 		expect(settings.clientSecret).toBe('provider-secret');
 	});
 
-	test.each(['ORIGIN', 'OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET'] as const)(
-		'requires %s',
-		(name) => {
-			expect(() =>
-				parseAuthSettings({
-					...VALID_ENVIRONMENT,
-					[name]: '   '
-				})
-			).toThrow(`${name} is not set`);
-		}
-	);
+	test.each([
+		'ORIGIN',
+		'OIDC_ISSUER',
+		'OIDC_CLIENT_ID',
+		'OIDC_CLIENT_SECRET',
+		'BETTER_AUTH_SECRET'
+	] as const)('requires %s', (name) => {
+		expect(() =>
+			parseAuthSettings({
+				...VALID_ENVIRONMENT,
+				[name]: '   '
+			})
+		).toThrow(`${name} is not set`);
+	});
+
+	test('requires a Better Auth secret of at least 32 characters', () => {
+		expect(() => parseAuthSettings({ ...VALID_ENVIRONMENT, BETTER_AUTH_SECRET: 'short' })).toThrow(
+			'BETTER_AUTH_SECRET must be at least 32 characters'
+		);
+	});
 
 	test('requires absolute issuer and origin URLs', () => {
 		expect(() => parseAuthSettings({ ...VALID_ENVIRONMENT, OIDC_ISSUER: '/oidc' })).toThrow(

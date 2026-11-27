@@ -35,18 +35,15 @@ vi.mock('#lib/server/arena/admin-service.js', () => ({
 	excludeCompanies: services.excludeCompanies
 }));
 
+import { MCP_SCOPES } from '#lib/mcp-scopes.js';
+import { TOOL_SCOPES } from './scopes';
 import { createExecutiveArenaMcpServer } from './server';
 import { PortraitValidationError } from '#lib/research/portrait.js';
 import { CompanyClaimError } from '#lib/server/research-claims.js';
 import { ProfilePublicationFailure } from './publication-error';
 
-const apiKey = {
-	id: '6f0cb0c0-5ca9-41fb-b54f-f0c1e7383f7b',
-	name: 'Test key',
-	prefix: 'abcdef123456',
-	createdAt: new Date('2026-07-26T00:00:00.000Z'),
-	lastUsedAt: null
-};
+const actor = { userId: 'user-1', clientId: 'client-1' };
+const ALL_SCOPES = new Set(Object.keys(MCP_SCOPES));
 
 let closeCurrent: (() => Promise<void>) | null = null;
 
@@ -118,6 +115,26 @@ describe('Executive Arena MCP server', () => {
 			idempotentHint: true,
 			openWorldHint: true
 		});
+	});
+
+	it('maps every registered tool to exactly one scope', async () => {
+		const { client } = await connectedServer();
+		const listed = await client.listTools();
+		expect(listed.tools.map((tool) => tool.name).sort()).toEqual(Object.keys(TOOL_SCOPES).sort());
+	});
+
+	it.each(Object.keys(MCP_SCOPES))('lists only the tools permitted by %s', async (scope) => {
+		const { client } = await connectedServer(new Set([scope]));
+		const listed = await client.listTools();
+		const expected = Object.entries(TOOL_SCOPES)
+			.filter(([, toolScope]) => toolScope === scope)
+			.map(([name]) => name);
+		expect(listed.tools.map((tool) => tool.name).sort()).toEqual(expected.sort());
+	});
+
+	it('exposes no tools to a token without tool scopes', async () => {
+		const { client } = await connectedServer(new Set(['openid', 'offline_access']));
+		await expect(client.listTools()).rejects.toThrow();
 	});
 
 	it('returns both text and structured content for a successful read tool', async () => {
@@ -647,7 +664,7 @@ describe('Executive Arena MCP server', () => {
 		let active = 0;
 		let maximumActive = 0;
 		services.publishExecutiveProfile.mockImplementation(
-			async (_apiKey: unknown, companyId: string) => {
+			async (_actor: unknown, companyId: string) => {
 				active += 1;
 				maximumActive = Math.max(maximumActive, active);
 				await new Promise<void>((resolve) => setImmediate(resolve));
@@ -857,7 +874,7 @@ describe('Executive Arena MCP server', () => {
 			arguments: { companyId, claimToken, profile: validProfile() }
 		});
 		expect(services.publishExecutiveProfile).toHaveBeenCalledWith(
-			apiKey,
+			actor,
 			companyId,
 			expect.any(Object),
 			expect.any(Date),
@@ -866,7 +883,7 @@ describe('Executive Arena MCP server', () => {
 	});
 
 	it('serves an independent stateless Streamable HTTP tool-list request', async () => {
-		const server = createExecutiveArenaMcpServer(apiKey);
+		const server = createExecutiveArenaMcpServer(actor, ALL_SCOPES);
 		const transport = new WebStandardStreamableHTTPServerTransport({
 			sessionIdGenerator: undefined,
 			enableJsonResponse: true
@@ -903,8 +920,8 @@ describe('Executive Arena MCP server', () => {
 	});
 });
 
-async function connectedServer() {
-	const server = createExecutiveArenaMcpServer(apiKey);
+async function connectedServer(scopes: ReadonlySet<string> = ALL_SCOPES) {
+	const server = createExecutiveArenaMcpServer(actor, scopes);
 	const client = new Client({ name: 'executive-arena-test', version: '1.0.0' });
 	const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
 	await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
