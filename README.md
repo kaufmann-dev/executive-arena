@@ -86,7 +86,7 @@ advances the queue after native confirmation.
 Browser sign-in uses Better Auth's generic OAuth provider against Pocket ID. Configure a confidential Authorization Code client with PKCE S256 and the provider access policy as the sole admission control; do not create an application allowlist. Browser sessions expire after 24 hours without explicit user activity and never outlive seven days; signing out also ends the Pocket ID session.
 
 Public Client: Off  
-Callback URL: `/api/auth/oauth2/callback/pocket-id`  
+Callback URL: `/api/auth/callback/pocket-id`  
 Logout Callback URL: `/auth/logged-out`  
 Scopes: `openid`, `email`, `profile`  
 Authentication environment variables: `ORIGIN`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `BETTER_AUTH_SECRET` are required; see [Environment](#environment). The server refuses to start when Pocket ID discovery fails.
