@@ -13,15 +13,8 @@
 	import CopyField from '#lib/components/copy-field.svelte';
 	import { isMcpScope, MCP_SCOPES } from '#lib/mcp-scopes.js';
 
-	const SERVER_NAME = 'executive-arena';
-
 	let { data, form } = $props();
 	let revoking = $state<string | null>(null);
-
-	const claudeCode = $derived(
-		`claude mcp add -s user --transport http ${SERVER_NAME} ${data.mcpUrl}`
-	);
-	const codex = $derived(`codex mcp add ${SERVER_NAME} --url ${data.mcpUrl}`);
 
 	const toolScopes = (scopes: string[]) => scopes.filter(isMcpScope);
 </script>
@@ -33,8 +26,8 @@
 		<p class="eyebrow">Agent access</p>
 		<h1>MCP server</h1>
 		<p class="lede">
-			Add this URL as a remote MCP server (Streamable HTTP). The app opens a browser window where
-			you sign in with Pocket ID and approve its access. No API key is needed.
+			Add this URL as a remote MCP server (Streamable HTTP) in your AI agent. It opens a browser
+			window where you sign in with Pocket ID and approve its access. No API key is needed.
 		</p>
 	</div>
 </section>
@@ -42,37 +35,6 @@
 <section class="panel connect" aria-labelledby="connect-heading">
 	<h2 id="connect-heading">Connect an app</h2>
 	<CopyField value={data.mcpUrl} label="MCP URL" />
-	<dl>
-		<div>
-			<dt>Claude Code</dt>
-			<dd>
-				<CopyField value={claudeCode} label="Claude Code command" />
-				<p>Then run <code>/mcp</code> and choose Authenticate.</p>
-			</dd>
-		</div>
-		<div>
-			<dt>Codex</dt>
-			<dd>
-				<CopyField value={codex} label="Codex command" />
-				<p>Then run <code>codex mcp login {SERVER_NAME}</code> to sign in.</p>
-			</dd>
-		</div>
-		<div>
-			<dt>Claude (web and desktop)</dt>
-			<dd>
-				<p>Settings → Connectors → Add custom connector, then paste the MCP URL.</p>
-			</dd>
-		</div>
-		<div>
-			<dt>ChatGPT</dt>
-			<dd>
-				<p>
-					Settings → Apps &amp; Connectors → Advanced settings → enable Developer mode, then create
-					a connector with the MCP URL and OAuth authentication.
-				</p>
-			</dd>
-		</div>
-	</dl>
 </section>
 
 <section class="panel apps" aria-labelledby="apps-heading">
@@ -99,7 +61,7 @@
 	{#if data.apps.length === 0}
 		<div class="empty-state">
 			<h3>No apps connected yet</h3>
-			<p>Use the steps above to connect an AI app; it appears here after you approve it.</p>
+			<p>Add the MCP URL above to an AI agent; it appears here after you approve it.</p>
 		</div>
 	{:else}
 		<div class="table-wrap">
@@ -181,26 +143,6 @@
 		padding: 1.25rem;
 	}
 
-	dl {
-		display: grid;
-		gap: 1.1rem;
-		margin: 0.25rem 0 0;
-	}
-
-	dt {
-		margin-bottom: 0.4rem;
-		font-size: 0.86rem;
-		font-weight: 750;
-	}
-
-	dd {
-		display: grid;
-		gap: 0.45rem;
-		min-width: 0;
-		margin: 0;
-	}
-
-	dd p,
 	.apps header p {
 		margin: 0;
 		color: var(--muted);

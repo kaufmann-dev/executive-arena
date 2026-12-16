@@ -32,7 +32,7 @@ Build and run the production server with `pnpm build` followed by `pnpm start`.
 
 ## MCP Research
 
-The app exposes a stateless Streamable HTTP MCP server at `https://<your-domain>/mcp` using OAuth 2.1 (Pocket ID consent). The authenticated **MCP** page (`/admin/mcp`) provides client setup snippets and **Connected apps** management.
+The app exposes a stateless Streamable HTTP MCP server at `https://<your-domain>/mcp` using OAuth 2.1 (Pocket ID consent). The authenticated **MCP** page (`/admin/mcp`) shows the URL to add as a remote MCP server in your AI agent and manages **Connected apps**.
 
 ### Scopes
 
