@@ -96,6 +96,13 @@ Avoid legacy `export let`, `$$props`, `$:` statements, slots, `<svelte:component
 - Never interpolate a JavaScript `Date` directly into a raw Drizzle `sql` template. Bind it with
   the relevant timestamp column's encoder, such as `sql.param(value, table.timestampColumn)`, so the
   PostgreSQL driver receives an encoded value.
+- Build correlated subqueries with the query builder and `exists()`, not in a raw `sql` template. When
+  the outer query has a single table, Drizzle drops the table qualifiers there and the condition
+  compares the wrong columns.
+- Read stored profiles through `persistedExecutiveProfileSchema`, never through a publication schema.
+  Publication limits apply to new writes only and would reject older valid profiles.
+- Give every MCP tool an object as its top-level output schema. A top-level union crashed the MCP
+  SDK's output validation (seen in 1.29); check the variants in `superRefine` instead.
 - Preserve readiness as a derived property: included companies without an active slate are not ready;
   active slates missing any executive portrait are missing-image; fully portraited active slates are
   ready; excluded companies are excluded.
