@@ -35,7 +35,7 @@
 	<div class="listings">
 		<p>Listed securities</p>
 		{#each data.listings as listing (listing.id)}
-			<span class:canonical={listing.isCanonical}>
+			<span class={{ canonical: listing.isCanonical }}>
 				{listing.ticker}
 				<small>{listing.primaryExchange ?? '—'}</small>
 			</span>
@@ -45,7 +45,7 @@
 
 <section class="profile-grid">
 	{#each data.card.leaders as leader (leader.id)}
-		{@const primaryPortrait = leader.portraits[0]}
+		{const primaryPortrait = $derived(leader.portraits[0])}
 		<article class="profile panel">
 			<div class="portrait-wrap">
 				{#if primaryPortrait}

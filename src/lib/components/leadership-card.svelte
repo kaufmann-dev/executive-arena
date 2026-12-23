@@ -32,14 +32,18 @@
 		<span class="side-label">{side === 'left' ? 'A' : 'B'}</span>
 	</header>
 
-	<div class="leaders" class:multiple={card.leaders.length > 1}>
+	<div class={['leaders', { multiple: card.leaders.length > 1 }]}>
 		{#each card.leaders as leader (leader.id)}
 			<section class="leader">
 				<div
-					class="portrait-gallery"
-					class:one={leader.portraits.length === 1}
-					class:two={leader.portraits.length === 2}
-					class:three={leader.portraits.length === 3}
+					class={[
+						'portrait-gallery',
+						{
+							one: leader.portraits.length === 1,
+							two: leader.portraits.length === 2,
+							three: leader.portraits.length === 3
+						}
+					]}
 					aria-label={`Portraits of ${leader.name}`}
 				>
 					{#each leader.portraits as portrait (portrait.id)}
@@ -89,7 +93,7 @@
 				{#if leader.facts.length > 0}
 					<ul class="facts">
 						{#each leader.facts as fact (fact.id)}
-							{@const Icon = categoryIcon(fact.category)}
+							{const Icon = $derived(categoryIcon(fact.category))}
 							<li>
 								<span class="fact-icon"><Icon size={16} aria-hidden="true" /></span>
 								<span>

@@ -67,8 +67,8 @@ The project forces runes mode for application files.
 - Key `{#each}` blocks with stable object identifiers. Do not use array indexes as keys.
 - Use CSS custom properties at component boundaries and preserve the established editorial visual
   language.
-- Prefer attachments for new reusable DOM behavior. SvelteKit's existing `use:enhance` form action
-  is allowed.
+- Use attachments for DOM behavior; `use:` is deprecated. Enhance forms with
+  `{@attach fromAction(enhance, () => submit)}` from `svelte/attachments`.
 
 Avoid legacy `export let`, `$$props`, `$:` statements, slots, `<svelte:component>`,
 `<svelte:self>`, and `on:` event attributes in new code.

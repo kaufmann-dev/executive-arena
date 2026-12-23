@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fromAction } from 'svelte/attachments';
 	import {
 		ArrowRight,
 		Check,
@@ -153,7 +154,8 @@
 		uploadState = { companyId: null, byPerson: {}, errors: {} };
 	}
 
-	const enhanceSave: SubmitFunction = ({ formData, cancel }) => {
+	type ActionData = Record<string, unknown> | undefined;
+	const enhanceSave: SubmitFunction<ActionData, ActionData> = ({ formData, cancel }) => {
 		let appended = 0;
 		for (const field of [...formData.keys()]) {
 			if (field.startsWith('image:')) formData.delete(field);
@@ -242,7 +244,7 @@
 		</a>
 	</section>
 {:else}
-	{@const target = data.target}
+	{const target = $derived(data.target)}
 	<section class="company-context">
 		<div>
 			<p class="eyebrow">Current company</p>
@@ -268,16 +270,16 @@
 		method="POST"
 		action={queueAction('save')}
 		enctype="multipart/form-data"
-		use:enhance={enhanceSave}
+		{@attach fromAction(enhance, () => enhanceSave)}
 	>
 		<input type="hidden" name="mode" value={data.mode} />
 		<input type="hidden" name="companyId" value={data.target.card.companyId} />
 		<input type="hidden" name="beforeCursor" value={data.cursor ?? ''} />
 
 		{#each data.target.card.leaders as leader (leader.id)}
-			{@const search = searchesByPerson.get(leader.id)}
-			{@const remaining = 3 - leader.portraits.length}
-			{@const pending = pendingFor(leader.id)}
+			{const search = $derived(searchesByPerson.get(leader.id))}
+			{const remaining = $derived(3 - leader.portraits.length)}
+			{const pending = $derived(pendingFor(leader.id))}
 			<article class="leader-review">
 				<header>
 					<div>

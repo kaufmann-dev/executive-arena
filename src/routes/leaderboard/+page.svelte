@@ -151,7 +151,7 @@
 	{#if active && direction === 'asc'}
 		<ArrowUp size={13} aria-hidden="true" />
 	{:else}
-		<span class:inactive={!active}><ArrowDown size={13} aria-hidden="true" /></span>
+		<span class={{ inactive: !active }}><ArrowDown size={13} aria-hidden="true" /></span>
 	{/if}
 {/snippet}
 

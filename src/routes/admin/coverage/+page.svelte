@@ -18,8 +18,10 @@
 		</p>
 	</div>
 	<span
-		class:ready={data.summary.ready === data.summary.total && data.summary.total >= 2}
-		class="launch-state"
+		class={[
+			'launch-state',
+			{ ready: data.summary.ready === data.summary.total && data.summary.total >= 2 }
+		]}
 	>
 		<LockKeyhole size={16} />
 		{data.summary.ready === data.summary.total && data.summary.total >= 2

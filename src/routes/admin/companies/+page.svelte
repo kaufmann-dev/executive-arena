@@ -170,7 +170,7 @@
 					</thead>
 					<tbody>
 						{#each data.rows as company (company.id)}
-							{@const review = portraitsByCompany.get(company.id)}
+							{const review = $derived(portraitsByCompany.get(company.id))}
 							<tr>
 								<td class="company-cell" data-label="Company">
 									<strong>{company.name}</strong>

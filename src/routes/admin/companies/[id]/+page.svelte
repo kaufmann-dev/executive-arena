@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fromAction } from 'svelte/attachments';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { resolve } from '$app/paths';
 
@@ -173,7 +174,8 @@
 		portraitPreviews[personId] = URL.createObjectURL(file);
 	}
 
-	function enhancePortraitUpload(personId: string): SubmitFunction {
+	type ActionData = Record<string, unknown> | undefined;
+	function enhancePortraitUpload(personId: string): SubmitFunction<ActionData, ActionData> {
 		return ({ formData, formElement, cancel }) => {
 			const image = formData.get('image');
 			const sizeError = image instanceof File ? portraitInputSizeError(image.size) : null;
@@ -312,7 +314,7 @@
 								<img src={`/media/portraits/${portrait.id}`} alt={portrait.altText} />
 								<figcaption>
 									<span>Portrait {index + 1}</span>
-									<form method="POST" action="?/deletePortrait" use:enhance>
+									<form method="POST" action="?/deletePortrait" {@attach fromAction(enhance)}>
 										<input type="hidden" name="portraitId" value={portrait.id} />
 										<button
 											class="text-button danger-text"
@@ -339,7 +341,7 @@
 							method="POST"
 							action="?/portrait"
 							enctype="multipart/form-data"
-							use:enhance={enhancePortraitUpload(leader.id)}
+							{@attach fromAction(enhance, () => enhancePortraitUpload(leader.id))}
 						>
 							<input type="hidden" name="personId" value={leader.id} />
 							<div
@@ -443,7 +445,7 @@
 		</div>
 	</header>
 
-	<form method="POST" action="?/profile" use:enhance>
+	<form method="POST" action="?/profile" {@attach fromAction(enhance)}>
 		<label class="date-field">
 			<span>Leadership effective date</span>
 			<input
@@ -460,7 +462,7 @@
 
 		<div class="leader-editor-list">
 			{#each draft.leaders as leader, leaderIndex (leader)}
-				{@const prefix = `leaders.${leaderIndex}`}
+				{const prefix = $derived(`leaders.${leaderIndex}`)}
 				<fieldset class="leader-editor">
 					<legend>Executive {leaderIndex + 1}</legend>
 					<div class="leader-heading">

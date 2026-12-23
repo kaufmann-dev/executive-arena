@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+	import { fromAction } from 'svelte/attachments';
 	import { CheckCircle2, ShieldAlert } from '@lucide/svelte';
 	import { enhance } from '$app/forms';
 	import CopyField from '#lib/components/copy-field.svelte';
@@ -95,7 +96,7 @@
 								<form
 									method="POST"
 									action="?/revoke"
-									use:enhance={({ cancel }) => {
+									{@attach fromAction(enhance, () => ({ cancel }) => {
 										if (
 											revoking !== null ||
 											!confirm(
@@ -110,7 +111,7 @@
 											await update();
 											revoking = null;
 										};
-									}}
+									})}
 								>
 									<input type="hidden" name="clientId" value={app.clientId} />
 									<button class="danger-button" type="submit" disabled={revoking !== null}>
