@@ -6,7 +6,7 @@ Executive Arena is a private, single-owner experiment that ranks active US-liste
 
 ## Local Setup
 
-Requirements: Node.js 26, pnpm 12.26.0, and PostgreSQL.
+Requirements: Node.js 26, pnpm 12.30.1, and PostgreSQL.
 
 ```sh
 pnpm install --frozen-lockfile
