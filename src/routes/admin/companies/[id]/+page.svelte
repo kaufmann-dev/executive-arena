@@ -776,7 +776,7 @@
 		font-weight: 700;
 	}
 	.notice.success {
-		color: #09533c;
+		color: var(--on-accent-soft);
 		background: var(--accent-pale);
 	}
 	.notice.error {
@@ -890,7 +890,7 @@
 		font-size: 0.76rem;
 	}
 	.facts-panel li strong {
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 	.facts-panel li small {
 		color: var(--muted);
@@ -960,7 +960,7 @@
 	}
 	.leader-copy > p:not(.summary) {
 		margin: 0.25rem 0 0.65rem;
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-size: 0.82rem;
 		font-weight: 700;
 	}
@@ -993,10 +993,10 @@
 		cursor: copy;
 	}
 	.paste-zone:focus {
-		border-color: var(--accent);
-		outline: 3px solid rgb(17 97 73 / 22%);
+		border-color: var(--accent-ink);
+		outline: 3px solid color-mix(in srgb, var(--accent-ink) 22%, transparent);
 		outline-offset: 2px;
-		background: #f7fbf9;
+		background: color-mix(in oklab, var(--accent-soft) 30%, var(--paper));
 	}
 	.paste-zone img {
 		display: block;
@@ -1020,7 +1020,7 @@
 		gap: 1rem;
 		margin-top: 1rem;
 		padding: 1.1rem 1.25rem;
-		border-color: #d7e6e0;
+		border-color: color-mix(in oklab, var(--accent) 25%, var(--line));
 		background: linear-gradient(90deg, var(--accent-pale), var(--paper) 32%);
 		text-align: left;
 	}
@@ -1029,9 +1029,9 @@
 		width: 42px;
 		height: 42px;
 		place-items: center;
-		border: 1px solid #c6ddd5;
+		border: 1px solid color-mix(in oklab, var(--accent) 25%, var(--line));
 		border-radius: 10px;
-		color: var(--accent);
+		color: var(--accent-ink);
 		background: var(--paper);
 	}
 	.empty-state h2 {
@@ -1079,7 +1079,7 @@
 	.source-fields > legend {
 		margin-bottom: 0.1rem;
 		padding: 0;
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 	.leader-editor > legend {
 		font-size: 0.76rem;
@@ -1151,7 +1151,7 @@
 		align-items: center;
 		gap: 0.35rem;
 		border: 0;
-		color: var(--accent);
+		color: var(--accent-ink);
 		background: transparent;
 		font: inherit;
 		font-size: 0.76rem;
@@ -1187,8 +1187,8 @@
 		background: #fffafa;
 	}
 	.excluded-panel {
-		border-color: #c9ddd5;
-		background: #f8fcfa;
+		border-color: color-mix(in oklab, var(--accent) 25%, var(--line));
+		background: color-mix(in oklab, var(--accent-soft) 30%, var(--paper));
 	}
 	.locked-panel {
 		border-color: #d9d7cf;

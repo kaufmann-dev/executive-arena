@@ -151,7 +151,7 @@
 
 	.ticker {
 		margin-bottom: 0.3rem;
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-size: 0.71rem;
 		font-weight: 850;
 		letter-spacing: 0.13em;
@@ -260,14 +260,14 @@
 		align-items: center;
 		gap: 0.25rem;
 		margin: 0;
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-size: 0.77rem;
 		font-weight: 750;
 	}
 
 	.identity p a {
 		display: inline-flex;
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	.summary {
@@ -299,7 +299,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.15rem;
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-weight: 700;
 	}
 
@@ -360,7 +360,7 @@
 		min-height: 48px;
 		border: 0;
 		border-radius: 7px;
-		color: white;
+		color: var(--on-accent);
 		background: var(--accent);
 		font-weight: 800;
 		cursor: pointer;
@@ -375,7 +375,7 @@
 	}
 
 	.choice-button:hover::before {
-		background: rgb(23 96 71 / 2%);
+		background: color-mix(in srgb, var(--accent-ink) 2%, transparent);
 	}
 
 	.choice-button span {
@@ -389,7 +389,7 @@
 	}
 
 	.choice-button:hover {
-		background: var(--accent-dark);
+		background: var(--accent-strong);
 	}
 
 	@media (max-width: 560px) {

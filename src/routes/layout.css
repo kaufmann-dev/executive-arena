@@ -11,8 +11,15 @@
 	--line: #dedede;
 	--paper: #ffffff;
 	--paper-soft: #f7f7f7;
-	--accent: #176047;
-	--accent-dark: #104b37;
+	/* The green accent of the design-system skill. --accent is a fill with --on-accent on it, --accent-strong
+	   that fill when hovered, --accent-ink the accent as text, icon, or line, and --accent-soft a faint fill
+	   with --on-accent-soft on it. */
+	--accent: #05bd3b;
+	--on-accent: #0c0f0c;
+	--accent-strong: #009727;
+	--accent-ink: #027922;
+	--accent-soft: #e3f6e3;
+	--on-accent-soft: #175f22;
 	--accent-pale: #f2f2f2;
 	--warm: #c77831;
 	--danger: #ae3e38;
@@ -67,7 +74,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-	outline: 3px solid rgb(17 97 73 / 25%);
+	outline: 3px solid color-mix(in srgb, var(--accent-ink) 25%, transparent);
 	outline-offset: 2px;
 }
 
@@ -109,7 +116,7 @@ textarea:focus-visible {
 }
 
 .menu-toggle:focus-visible {
-	border-color: var(--accent);
+	border-color: var(--accent-ink);
 	outline: 0;
 }
 
@@ -122,7 +129,7 @@ textarea:focus-visible {
 	width: 30px;
 	height: 30px;
 	place-items: center;
-	color: var(--accent);
+	color: var(--accent-ink);
 }
 
 .brand strong,
@@ -197,7 +204,7 @@ main.authenticated {
 
 .eyebrow {
 	margin: 0 0 0.45rem;
-	color: var(--accent);
+	color: var(--accent-ink);
 	font-size: 0.73rem;
 	font-weight: 750;
 	letter-spacing: 0.035em;
@@ -252,12 +259,12 @@ h1 {
 }
 
 .primary-button {
-	color: white;
+	color: var(--on-accent);
 	background: var(--accent);
 }
 
 .primary-button:hover {
-	background: var(--accent-dark);
+	background: var(--accent-strong);
 }
 
 .secondary-button {
@@ -289,8 +296,8 @@ h1 {
 }
 
 .pill.ready {
-	color: #09533c;
-	background: #dff3e9;
+	color: var(--on-accent-soft);
+	background: var(--accent-soft);
 }
 
 .pill.not_ready {

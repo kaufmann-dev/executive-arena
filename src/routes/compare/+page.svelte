@@ -152,7 +152,7 @@
 	.lock-icon {
 		display: inline-flex;
 		margin: 0 auto 1.2rem;
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	.locked h2 {
@@ -183,7 +183,7 @@
 	}
 
 	.readiness strong {
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	.bar {
@@ -197,7 +197,7 @@
 		display: block;
 		height: 100%;
 		border-radius: inherit;
-		background: var(--accent);
+		background: var(--accent-ink);
 	}
 
 	.readiness small {

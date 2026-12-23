@@ -189,8 +189,8 @@
 	}
 
 	.search-form label:focus-within {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 3px rgb(17 97 73 / 10%);
+		border-color: var(--accent-ink);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-ink) 10%, transparent);
 	}
 
 	.search-icon {
@@ -261,7 +261,7 @@
 
 	.rank {
 		width: 76px;
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-family: inherit;
 		font-size: 1rem;
 		font-weight: 700;
@@ -284,7 +284,7 @@
 
 	.company-link span {
 		margin-top: 0.15rem;
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-size: 0.65rem;
 		font-weight: 800;
 		letter-spacing: 0.08em;

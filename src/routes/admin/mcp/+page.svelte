@@ -177,7 +177,7 @@
 	}
 
 	.notice.success {
-		color: #09533c;
+		color: var(--on-accent-soft);
 		background: var(--accent-pale);
 	}
 

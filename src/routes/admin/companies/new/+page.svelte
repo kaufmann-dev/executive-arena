@@ -174,7 +174,7 @@
 		align-items: center;
 		gap: 0.55rem;
 		margin-bottom: 1rem;
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	h2 {

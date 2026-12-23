@@ -318,7 +318,7 @@
 
 	.notice.success {
 		border-color: #b7d5c9;
-		background: #edf8f3;
+		background: var(--accent-soft);
 		color: #0d684b;
 	}
 
@@ -351,7 +351,7 @@
 	.view-switch a.active {
 		border-color: #c8d7d1;
 		background: #ffffff;
-		color: var(--accent);
+		color: var(--accent-ink);
 		box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
 	}
 
@@ -378,8 +378,8 @@
 	}
 
 	.search-form label:focus-within {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 3px rgb(17 97 73 / 10%);
+		border-color: var(--accent-ink);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-ink) 10%, transparent);
 	}
 
 	.search-form input {
@@ -448,7 +448,7 @@
 	}
 
 	.ticker {
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-weight: 850;
 		letter-spacing: 0.07em;
 	}
@@ -463,7 +463,7 @@
 	}
 
 	.action a {
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-weight: 750;
 	}
 
@@ -571,7 +571,7 @@
 	.portrait-link:focus-visible,
 	.portrait-item button:focus-visible,
 	.view-switch a:focus-visible {
-		outline: 3px solid rgb(17 97 73 / 24%);
+		outline: 3px solid color-mix(in srgb, var(--accent-ink) 24%, transparent);
 		outline-offset: 2px;
 	}
 

@@ -189,7 +189,7 @@
 
 	.listings > span.canonical {
 		border-color: #d0d0d0;
-		color: var(--accent);
+		color: var(--accent-ink);
 		background: var(--accent-pale);
 	}
 
@@ -242,7 +242,7 @@
 
 	.portrait-wrap p {
 		margin-bottom: 0.3rem;
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-size: 0.66rem;
 		font-weight: 850;
 		letter-spacing: 0.11em;
@@ -267,7 +267,7 @@
 
 	.portrait-wrap span a {
 		display: inline-flex;
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	.summary {
@@ -299,7 +299,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.15rem;
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-weight: 700;
 	}
 

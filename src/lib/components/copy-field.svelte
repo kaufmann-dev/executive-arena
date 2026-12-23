@@ -78,8 +78,8 @@
 	}
 
 	input:focus {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 3px rgb(17 97 73 / 10%);
+		border-color: var(--accent-ink);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-ink) 10%, transparent);
 		outline: 0;
 	}
 

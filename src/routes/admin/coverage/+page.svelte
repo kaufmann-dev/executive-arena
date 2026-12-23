@@ -137,7 +137,7 @@
 	}
 
 	.notice.success {
-		color: #09533c;
+		color: var(--on-accent-soft);
 		background: var(--accent-pale);
 	}
 
@@ -159,7 +159,7 @@
 	}
 
 	.launch-state.ready {
-		color: #09533c;
+		color: var(--on-accent-soft);
 		background: var(--accent-pale);
 	}
 
@@ -187,7 +187,7 @@
 		height: 104px;
 		place-items: center;
 		border-radius: 50%;
-		background: conic-gradient(var(--accent) var(--progress), #ededed 0);
+		background: conic-gradient(var(--accent-ink) var(--progress), #ededed 0);
 	}
 
 	.ring::before {
@@ -316,7 +316,7 @@
 	}
 
 	.rows .ticker {
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-size: 0.7rem;
 		font-weight: 850;
 		letter-spacing: 0.08em;

@@ -99,7 +99,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.75rem;
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	.brand div,
@@ -155,7 +155,7 @@
 		padding: 0.75rem 1rem;
 		border: 0;
 		border-radius: 7px;
-		color: white;
+		color: var(--on-accent);
 		background: var(--accent);
 		font: inherit;
 		font-size: 0.87rem;
@@ -165,7 +165,7 @@
 	}
 
 	.auth-action:hover {
-		background: var(--accent-dark);
+		background: var(--accent-strong);
 	}
 
 	.auth-action:disabled {

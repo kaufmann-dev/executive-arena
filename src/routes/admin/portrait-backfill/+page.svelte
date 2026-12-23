@@ -475,8 +475,8 @@
 		padding: 0.85rem 1rem;
 		border: 1px solid #b8d9ca;
 		border-radius: 8px;
-		color: #164e3a;
-		background: #edf8f3;
+		color: var(--on-accent-soft);
+		background: var(--accent-soft);
 	}
 
 	.notice.warning {
@@ -631,8 +631,8 @@
 		padding: 0.65rem 0.8rem;
 		border: 1px solid #a8c9bc;
 		border-radius: 7px;
-		color: #164e3a;
-		background: #edf8f3;
+		color: var(--on-accent-soft);
+		background: var(--accent-soft);
 		font-size: 0.76rem;
 		font-weight: 800;
 		text-decoration: none;
@@ -658,10 +658,10 @@
 	}
 
 	.paste-zone:focus {
-		border-color: var(--accent);
-		outline: 3px solid rgb(17 97 73 / 22%);
+		border-color: var(--accent-ink);
+		outline: 3px solid color-mix(in srgb, var(--accent-ink) 22%, transparent);
 		outline-offset: 2px;
-		background: #f7fbf9;
+		background: color-mix(in oklab, var(--accent-soft) 30%, var(--paper));
 	}
 
 	.paste-zone p {
@@ -707,7 +707,7 @@
 
 	.preview-grid figure {
 		border-color: #8eb5a5;
-		background: #edf8f3;
+		background: var(--accent-soft);
 	}
 
 	.preview-grid button {
