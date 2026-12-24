@@ -2,6 +2,8 @@
 @import '@fontsource-variable/inter';
 
 :root {
+	/* The site is always light. Without this, the logo image follows the system's dark mode. */
+	color-scheme: light;
 	font-family: 'Inter Variable', sans-serif;
 	color: #1f1f1f;
 	background: #f5f5f5;
